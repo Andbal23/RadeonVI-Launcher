@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "radeonvi-launcher"
+dynamic = ["version"]
+description = "Desktop launcher for the RadeonVI engine on Linux/AMD"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Andbal23", email = "91387090+Andbal23@users.noreply.github.com" }]
+requires-python = ">=3.10"
+# Core and headless CLI are stdlib-only; the GUI needs PySide6.
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: X11 Applications :: Qt",
+    "Topic :: Games/Entertainment",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6-Essentials>=6.5"]
+dev = ["PySide6-Essentials>=6.5", "pytest>=7"]
+
+[project.scripts]
+radeonvi-launcher = "radeonvi_launcher.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/Andbal23/RadeonVI-Launcher"
+Engine = "https://github.com/Andbal23/RadeonVI"
+
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+radeonvi_launcher = ["i18n/*/*.json", "assets/**/*"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+markers = [
+    "gui: offscreen Qt tests (QT_QPA_PLATFORM=offscreen; skipped without PySide6)",
+]
+filterwarnings = ["error::DeprecationWarning:radeonvi_launcher.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]

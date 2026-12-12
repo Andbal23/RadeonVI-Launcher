@@ -1,0 +1,5 @@
+{
+  "ok": "Rendben",
+  "greeting": "Szia, {name}!",
+  "items": {"one": "{count} elem", "other": "{count} elem"}
+}

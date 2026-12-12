@@ -1,0 +1,6 @@
+{
+  "ok": "OK",
+  "greeting": "Hello, {name}!",
+  "items": {"one": "{count} item", "other": "{count} items"},
+  "only_en": "English only"
+}

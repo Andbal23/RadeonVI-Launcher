@@ -1,0 +1,15 @@
+{
+  "nav.play": "Játék",
+  "nav.settings": "Beállítások",
+  "nav.launch_options": "Gamescope és overlayek",
+  "nav.setup": "Előkészítés és állapot",
+  "nav.engine": "Motor és frissítések",
+  "nav.caches": "Shader-gyorsítótárak",
+  "nav.labs": "PortWatch Labs",
+  "nav.console": "Konzol és naplók",
+  "nav.about": "Névjegy",
+  "nav.wizard": "Telepítő varázsló",
+  "nav.group.configure": "Konfigurálás",
+  "nav.group.maintain": "Karbantartás",
+  "nav.group.tools": "Eszközök"
+}

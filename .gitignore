@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build outputs
+build/
+dist/
+out/
+*.AppImage
+*.AppImage.zsync
+*.part
+src/radeonvi_launcher/_version.py
+
+# Never commit engine/user environment files (they may contain personal paths)
+/linux.env
+/linux.env.bak
+*.env.local
+
+# Local scratch
+/*.log
+.idea/
+.vscode/

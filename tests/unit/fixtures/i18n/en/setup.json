@@ -1,0 +1,5 @@
+{
+  "title": "Setup",
+  "nested_obj_is_plural": {"one": "one check", "other": "{count} checks"},
+  "not_a_string": 42
+}

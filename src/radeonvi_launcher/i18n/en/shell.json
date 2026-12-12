@@ -1,0 +1,15 @@
+{
+  "nav.play": "Play",
+  "nav.settings": "Settings",
+  "nav.launch_options": "Gamescope & Overlays",
+  "nav.setup": "Setup & Readiness",
+  "nav.engine": "Engine & Updates",
+  "nav.caches": "Shader Caches",
+  "nav.labs": "PortWatch Labs",
+  "nav.console": "Console & Logs",
+  "nav.about": "About",
+  "nav.wizard": "Setup wizard",
+  "nav.group.configure": "Configure",
+  "nav.group.maintain": "Maintain",
+  "nav.group.tools": "Tools"
+}
