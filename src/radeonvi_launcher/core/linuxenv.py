@@ -94,6 +94,8 @@ SCRIPT_ONLY_KEYS: frozenset[str] = frozenset(
         "LSFGVK_PROFILE",
         "LARP_DATA_LINUX",
         "LARP_CACHE_LINUX",
+        "LARP_FSR4",
+        "LARP_FSR4_PROVIDER",
     }
 )
 

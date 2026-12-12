@@ -23,7 +23,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from radeonvi_launcher.core.hardware import GIB, MIB, hardware_signature
+from radeonvi_launcher.core.hardware import GIB, MIB, DetectInfo, detect_os, hardware_signature, hardware_tier
 from radeonvi_launcher.core.types import HardwareInfo
 
 SETTINGS_INI = "settings_ini"
@@ -38,12 +38,20 @@ ENGINE_DEFAULTS: Mapping[str, str] = {
     "LARP_HDR": "1",  # run-linux.sh turns HDR on under Wayland when unset
     "LARP_HDR_PAPER_WHITE": "200",
     "LARP_CARD_BUDGET_MB": "",
+    "LARP_MIP_BIAS": "off",
+    "LARP_FSR4": "auto",
+    "LARP_FSR4_PROVIDER": "sdk",
+    "LARP_RT_COPY_SRV": "0",
+    "LARP_BARRIER_PFP_SYNC": "0",
+    "LARP_RT_FAST_TRACE": "all",
+    "LARP_RESOLUTION": "",
 }
 #: settings.ini defaults when the key is missing (crates/larp-game settings.rs).
 SETTINGS_DEFAULTS: Mapping[str, str] = {
     "texture_detail": "full",
     "frame_generation": "off",
     "upscaler_mode": "performance",
+    "upscaler_sharpening": "0.2",
 }
 
 CHIP_RECOMMENDED = "recommended"
@@ -99,6 +107,14 @@ def conservative_budget_mb(vram_bytes: int) -> int:
     return max(4096, mb - mb % 256)
 
 
+def _mesa_at_least(mesa_version: str, minimum: tuple[int, ...]) -> bool:
+    parts = [int(x) for x in mesa_version.split(".") if x.isdigit()]
+    if not parts:
+        return False
+    n = max(len(parts), len(minimum))
+    return tuple(parts) + (0,) * (n - len(parts)) >= minimum + (0,) * (n - len(minimum))
+
+
 def recommend(
     hw: HardwareInfo,
     *,
@@ -108,6 +124,9 @@ def recommend(
     streaming_pressure: bool = False,
     hdr_capable: bool | None = None,
     only_changes: bool = True,
+    detect: DetectInfo | None = None,
+    is_steamos: bool | None = None,
+    is_bazzite: bool | None = None,
 ) -> tuple[Recommendation, ...]:
     """Suggestions for this hardware. ``only_changes`` drops rows already in place."""
     settings = settings or {}
@@ -115,6 +134,13 @@ def recommend(
     out: list[Recommendation] = []
     gpu = hw.gpu
     vram = gpu.vram_bytes if gpu else None
+    tier = hardware_tier(hw, detect=detect)
+    if is_steamos is None or is_bazzite is None:
+        os_id, det_steam, det_baz = detect_os()
+        if is_steamos is None:
+            is_steamos = det_steam or (detect is not None and detect.os_id == "steamos")
+        if is_bazzite is None:
+            is_bazzite = det_baz or os_id == "bazzite" or (detect is not None and detect.os_id == "bazzite")
 
     # --- textures and VRAM budget
     if vram:
@@ -145,23 +171,62 @@ def recommend(
                                   _env(env, "LARP_HEAP_DIRECT"), "setup.rec.reason.rebar",
                                   chips=(CHIP_RECOMMENDED, CHIP_EXPERIMENTAL)))
 
-    # --- HDR10 on an HDR-capable Wayland session
-    wayland = hw.session_type == "wayland"
+    # --- HDR10 on an HDR-capable Wayland session (incl. Bazzite/SteamOS)
+    wayland = hw.session_type == "wayland" or bool(is_bazzite)
     if wayland and hdr_capable is not False:
-        out.append(Recommendation("hdr", LINUX_ENV, "LARP_HDR", "1", _env(env, "LARP_HDR"),
-                                  "setup.rec.reason.hdr"))
+        reason_hdr = "setup.rec.reason.hdr_bazzite" if is_bazzite else "setup.rec.reason.hdr"
+        out.append(Recommendation("hdr", LINUX_ENV, "LARP_HDR", "1", _env(env, "LARP_HDR"), reason_hdr))
         out.append(Recommendation("paper_white", LINUX_ENV, "LARP_HDR_PAPER_WHITE", "200",
                                   _env(env, "LARP_HDR_PAPER_WHITE"), "setup.rec.reason.paper_white"))
 
-    # --- PortWatch-shaped picture defaults
+    # --- Tier & GPU-generation recommendations (RDNA2/3/4, APU, SteamOS/Bazzite)
+    if tier == "t3":
+        # APU / handheld tier
+        res_target = "1280x800" if is_steamos else "1920x1080"
+        out.append(Recommendation("resolution_apu", LINUX_ENV, "LARP_RESOLUTION", res_target,
+                                  _env(env, "LARP_RESOLUTION"), "setup.rec.reason.apu_res",
+                                  {"res": res_target}))
+        out.append(Recommendation("stream_thin_apu", LINUX_ENV, "LARP_STREAM_THIN", "on",
+                                  _env(env, "LARP_STREAM_THIN"), "setup.rec.reason.apu_thin"))
+    else:
+        out.append(Recommendation("stream_thin", LINUX_ENV, "LARP_STREAM_THIN", "off",
+                                  _env(env, "LARP_STREAM_THIN"), "setup.rec.reason.stream_thin"))
+
+    if gpu is not None and gpu.is_amd:
+        if gpu.arch == "RDNA4":
+            out.append(Recommendation("fsr4_fp8", LINUX_ENV, "LARP_FSR4", "fp8",
+                                      _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_rdna4"))
+            out.append(Recommendation("rt_fast_trace_tlas", LINUX_ENV, "LARP_RT_FAST_TRACE", "tlas",
+                                      _env(env, "LARP_RT_FAST_TRACE"), "setup.rec.reason.rt_tlas"))
+        elif gpu.arch == "RDNA3":
+            if gpu.discrete:
+                out.append(Recommendation("fsr4_int8", LINUX_ENV, "LARP_FSR4", "int8",
+                                          _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_rdna3"))
+            else:
+                out.append(Recommendation("fsr4_off", LINUX_ENV, "LARP_FSR4", "off",
+                                          _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_apu"))
+            out.append(Recommendation("rt_fast_trace_tlas", LINUX_ENV, "LARP_RT_FAST_TRACE", "tlas",
+                                      _env(env, "LARP_RT_FAST_TRACE"), "setup.rec.reason.rt_tlas"))
+        elif gpu.arch == "RDNA2":
+            out.append(Recommendation("rt_copy_srv", LINUX_ENV, "LARP_RT_COPY_SRV", "1",
+                                      _env(env, "LARP_RT_COPY_SRV"), "setup.rec.reason.rdna2_copy_srv"))
+            if _mesa_at_least(hw.mesa_version, (26, 3)):
+                out.append(Recommendation("barrier_pfp_sync", LINUX_ENV, "LARP_BARRIER_PFP_SYNC", "1",
+                                          _env(env, "LARP_BARRIER_PFP_SYNC"), "setup.rec.reason.rdna2_pfp_sync"))
+            out.append(Recommendation("fsr4_off", LINUX_ENV, "LARP_FSR4", "off",
+                                      _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_rdna2"))
+
+    # --- PortWatch-shaped picture defaults (RCAS 0.2, MIP_BIAS off)
     out.append(Recommendation("fps_cap", SETTINGS_INI, "frame_rate", "60", _ini(settings, "frame_rate"),
                               "setup.rec.reason.fps_cap"))
     out.append(Recommendation("upscaler", SETTINGS_INI, "upscaler", "fsr", _ini(settings, "upscaler"),
                               "setup.rec.reason.upscaler", chips=(CHIP_RECOMMENDED, CHIP_REWARM)))
     out.append(Recommendation("upscaler_mode", SETTINGS_INI, "upscaler_mode", "quality",
                               _ini(settings, "upscaler_mode"), "setup.rec.reason.upscaler_mode"))
-    out.append(Recommendation("stream_thin", LINUX_ENV, "LARP_STREAM_THIN", "off",
-                              _env(env, "LARP_STREAM_THIN"), "setup.rec.reason.stream_thin"))
+    out.append(Recommendation("sharpening_default", SETTINGS_INI, "upscaler_sharpening", "0.2",
+                              _ini(settings, "upscaler_sharpening"), "setup.rec.reason.sharpening"))
+    out.append(Recommendation("mip_bias_off", LINUX_ENV, "LARP_MIP_BIAS", "off",
+                              _env(env, "LARP_MIP_BIAS"), "setup.rec.reason.mip_bias_off"))
 
     # --- frame generation only with >= 60 base FPS (never for PortWatch)
     fg_now = _ini(settings, "frame_generation")
@@ -174,8 +239,11 @@ def recommend(
         out.append(Recommendation("frame_generation", SETTINGS_INI, "frame_generation", "off", fg_now,
                                   "setup.rec.reason.fg_off", args))
 
-    # --- powersave governor -> GameMode
-    if hw.governor == "powersave" and hw.epp in ("", "power", "balance_power"):
+    # --- SteamOS handheld GameMode off vs powersave governor GameMode on
+    if is_steamos and tier == "t3":
+        out.append(Recommendation("gamemode_off", LINUX_ENV, "LARP_GAMEMODE", "0", _env(env, "LARP_GAMEMODE"),
+                                  "setup.rec.reason.steamos_gamemode"))
+    elif hw.governor == "powersave" and hw.epp in ("", "power", "balance_power"):
         out.append(Recommendation("gamemode", LINUX_ENV, "LARP_GAMEMODE", "1", _env(env, "LARP_GAMEMODE"),
                                   "setup.rec.reason.gamemode"))
 

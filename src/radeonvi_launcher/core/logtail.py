@@ -206,6 +206,56 @@ def perf_summary(lines: Iterable[str], *, min_draws: int = IN_WORLD_MIN_DRAWS) -
     return {"samples": len(fps), "avg_fps": round(sum(fps) / len(fps), 1), "min_fps": min(fps), "max_fps": max(fps)}
 
 
+# -------------------------------------------------------------- FSR log parse
+_FSR_HEADER_RE = re.compile(r"run-linux:\s+fsr4=(\S+)\s+provider=(\S+)\s+gen=(\S+)\s+gc=(\S+)")
+_FSR_RUNS_RE = re.compile(r'\bruns="([^"]+)"')
+_FSR_CRITICAL_RE = re.compile(r"CRITICAL:\s*FSR 4 requested\s*\(([^)]+)\)\s*but\s+(\S+)\s+runs")
+
+
+@dataclass(frozen=True)
+class FsrLogStatus:
+    """FSR version & provider parsed from a play log (plan §3)."""
+
+    requested_mode: str = ""
+    provider: str = ""
+    gen: str = ""
+    gc: str = ""
+    running_version: str = ""
+    mismatch: bool = False
+
+
+def parse_fsr_log(lines: Iterable[str] | str) -> FsrLogStatus | None:
+    """Extract FSR 4 header and ``runs="..."`` version from log text/lines."""
+    seq = lines.splitlines() if isinstance(lines, str) else lines
+    req = prov = gen = gc = running = ""
+    critical = False
+    for line in seq:
+        m = _FSR_HEADER_RE.search(line)
+        if m:
+            req, prov, gen, gc = m.groups()
+        rm = _FSR_RUNS_RE.search(line)
+        if rm:
+            running = rm.group(1)
+        cm = _FSR_CRITICAL_RE.search(line)
+        if cm:
+            critical = True
+            if not req:
+                req = cm.group(1)
+            if not running:
+                running = cm.group(2)
+    if not (req or running or critical):
+        return None
+    mismatch = critical or (bool(req) and req != "off" and bool(running) and not running.startswith("4."))
+    return FsrLogStatus(
+        requested_mode=req,
+        provider=prov,
+        gen=gen,
+        gc=gc,
+        running_version=running,
+        mismatch=mismatch,
+    )
+
+
 # ----------------------------------------------------------------- sources
 class LogSource(str, Enum):
     GAME = "game"
@@ -394,6 +444,7 @@ __all__ = [
     "FPS_RE",
     "IN_WORLD_MIN_DRAWS",
     "KEEP_LOGS",
+    "FsrLogStatus",
     "LogFilter",
     "LogInfo",
     "LogService",
@@ -403,6 +454,7 @@ __all__ = [
     "create_service",
     "list_logs",
     "newest",
+    "parse_fsr_log",
     "perf_summary",
     "point_latest",
     "prune_logs",

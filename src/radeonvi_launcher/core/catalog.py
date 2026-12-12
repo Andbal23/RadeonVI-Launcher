@@ -261,6 +261,7 @@ _RESOLUTIONS = (
 )
 
 _UPSCALER_ON = Cond("value", "ini.upscaler", ("off",), negate=True)
+_FSR_ON = Cond("value", "ini.upscaler", ("fsr",))
 _FG_ON = Cond("value", "ini.frame_generation", ("off",), negate=True)
 _HDR_ON = Cond("value", "env.LARP_HDR", ("0",), negate=True)
 _MB_ON = Cond("value", "ini.motion_blur", ("off",), negate=True)
@@ -351,6 +352,17 @@ _PICTURE: tuple[Item, ...] = (
     _ini("upscaler_sharpener", Tab.GRAPHICS, "upscaling",
          (_c("rcas", "settings.choice.sharpener.rcas"), _c("cas", "settings.choice.sharpener.cas")),
          env="LARP_SHARPENER", default="rcas", vendors=(NVIDIA,), order=23),
+    _env("LARP_FSR4", Tab.GRAPHICS, "upscaling", Control.CHOICE,
+         choices=(
+             _c("auto", "settings.choice.fsr4.auto"),
+             _c("off", "settings.choice.fsr4.off"),
+             _c("int8", "settings.choice.fsr4.int8"),
+             _c("int8_lite", "settings.choice.fsr4.int8_lite"),
+             _c("int8_rdna2", "settings.choice.fsr4.int8_rdna2"),
+             _c("fp8", "settings.choice.fsr4.fp8"),
+         ),
+         default="auto", when=When.START, visible_if=(_FSR_ON,), order=24,
+         keywords=("fsr4", "upscaler", "fp8", "int8")),
     _ini("ray_reconstruction", Tab.GRAPHICS, "upscaling", _SWITCH, env="LARP_RR", default="off",
          vendors=(NVIDIA,), order=24),
     _ini("frame_generation", Tab.GRAPHICS, "framegen",
@@ -539,9 +551,9 @@ _ENV_ITEMS: tuple[Item, ...] = (
          default="0", when=When.START, order=10, keywords=("fps", "f9", "hud")),
     _toggle_env("LARP_ASYNC_COMPUTE", Tab.PERFORMANCE, "gpu", "1", when=When.START, order=20),
     _env("LARP_MIP_BIAS", Tab.PERFORMANCE, "gpu", Control.CHOICE,
-         choices=(_c("auto-soft", "settings.choice.mip.auto_soft"), _c("auto", "settings.choice.mip.auto"),
-                  _c("off", "settings.choice.off")),
-         default="auto-soft", when=When.START, order=21, keywords=("texture", "sharpness", "lod")),
+         choices=(_c("off", "settings.choice.off"), _c("auto-soft", "settings.choice.mip.auto_soft"),
+                  _c("auto", "settings.choice.mip.auto")),
+         default="off", when=When.START, order=21, keywords=("texture", "sharpness", "lod")),
     _toggle_env("LARP_HEAP_DIRECT", Tab.PERFORMANCE, "gpu", "1", when=When.START, experimental=True,
                 enabled_if=(_REBAR,), order=22, keywords=("rebar", "sam", "gpu upload")),
     _env("LARP_STREAM_THIN", Tab.PERFORMANCE, "memory", Control.CHOICE,
@@ -566,6 +578,10 @@ _ENV_ITEMS: tuple[Item, ...] = (
          choices=(_c("off", "settings.choice.off"), _c("1", "settings.choice.intro.boot"),
                   _c("all", "settings.choice.intro.all")),
          default="off", when=When.START, order=10, keywords=("movies", "logos")),
+    _env("LARP_FSR4_PROVIDER", Tab.ADVANCED, "fsr4", Control.CHOICE,
+         choices=(_c("sdk", "settings.choice.fsr4_provider.sdk"),
+                  _c("driver", "settings.choice.fsr4_provider.driver")),
+         default="sdk", when=When.START, order=10, keywords=("fsr4", "amdxc64", "amdxcffx64", "driver")),
 )
 
 # ------------------------------------------------------------------- app
@@ -595,7 +611,7 @@ GROUPS: Mapping[Tab, tuple[str, ...]] = MappingProxyType(
                        "camera"),
         Tab.DISPLAY: ("output", "hdr", "picture"),
         Tab.PERFORMANCE: ("overlay", "gpu", "memory", "fixes", "system"),
-        Tab.ADVANCED: ("startup", "overrides", "effective", "untested"),
+        Tab.ADVANCED: ("startup", "fsr4", "overrides", "effective", "untested"),
         Tab.LAUNCHER: ("general", "updates", "integration"),
     }
 )
@@ -625,6 +641,22 @@ def vendor_of(hw: HardwareInfo | None) -> str | None:
     if gpu is None:
         return None
     return _VENDOR_IDS.get(gpu.vendor_id)
+
+
+def fsr4_choices_for(hw: HardwareInfo | None) -> tuple[str, ...]:
+    """Valid ``LARP_FSR4`` options tailored to the detected GPU generation."""
+    gpu = hw.gpu if hw is not None else None
+    if gpu is None or not gpu.is_amd:
+        return ("off", "auto")
+    if gpu.arch == "RDNA4":
+        return ("auto", "fp8", "int8", "int8_lite", "off")
+    if gpu.arch == "RDNA3":
+        if gpu.discrete:
+            return ("auto", "int8", "int8_lite", "off")
+        return ("auto", "int8_lite", "int8", "off")
+    if gpu.arch == "RDNA2":
+        return ("auto", "int8_rdna2", "int8", "int8_lite", "off")
+    return ("off", "auto")
 
 
 # ===================================================================== values
@@ -1416,6 +1448,7 @@ __all__ = [
     "affects_warm_identity",
     "detect_preset",
     "env_to_ini",
+    "fsr4_choices_for",
     "i18n_keys",
     "ini_to_env",
     "item",

@@ -272,5 +272,39 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(hw.format_bytes(None), "?")
 
 
+class DetectAndTiersTest(unittest.TestCase):
+    def test_parse_detect_line_and_tiers(self) -> None:
+        line = "Tier: t1 rdna2 gc=10.3.0 dGPU vram=16368 rebar=1 ram=32100 mesa=26.3.1 os=cachyos"
+        det = hw.parse_detect_line(line)
+        assert det is not None
+        self.assertEqual(det.tier, "t1")
+        self.assertEqual(det.arch, "rdna2")
+        self.assertEqual(det.gc, "10.3.0")
+        self.assertTrue(det.discrete)
+        self.assertEqual(det.vram_mib, 16368)
+        self.assertTrue(det.rebar)
+        self.assertEqual(det.ram_mib, 32100)
+        self.assertEqual(det.mesa, "26.3.1")
+        self.assertEqual(det.os_id, "cachyos")
+
+        runner = fake_runner({"bash": CommandResult(("bash",), 0, line + "\n")})
+        det2 = hw.run_detect(runner, "/fake/run-linux.sh")
+        self.assertEqual(det2, det)
+
+        apu_hw = HardwareInfo(gpus=(GpuInfo("0:0:0", 0x1002, 0x15BF, arch="RDNA3", discrete=False),), ram_bytes=16 * GIB)
+        self.assertEqual(hw.hardware_tier(apu_hw), "t3")
+        t1_hw = HardwareInfo(gpus=(GpuInfo("0:3:0", 0x1002, 0x73BF, arch="RDNA2", discrete=True, vram_bytes=16 * GIB),), ram_bytes=32 * GIB)
+        self.assertEqual(hw.hardware_tier(t1_hw), "t1")
+
+    def test_detect_os_steamos_and_bazzite(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "etc").mkdir()
+            (root / "etc/os-release").write_text('ID=steamos\nID_LIKE=arch\n', encoding="utf-8")
+            self.assertEqual(hw.detect_os(root), ("steamos", True, False))
+            (root / "etc/os-release").write_text('ID=bazzite\nID_LIKE=fedora\n', encoding="utf-8")
+            self.assertEqual(hw.detect_os(root), ("bazzite", False, True))
+
+
 if __name__ == "__main__":
     unittest.main()

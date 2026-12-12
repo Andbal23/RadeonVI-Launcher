@@ -125,6 +125,14 @@ RULES: tuple[Rule, ...] = (
         "",
         "report",
     ),
+    Rule(
+        "fsr4_mismatch",
+        _r(r"CRITICAL:\s*FSR 4 requested"),
+        "warn",
+        "",
+        "",
+        "open_page:settings",
+    ),
 )
 
 #: Exit codes with a known meaning (run-linux.sh / vodka.exe).

@@ -604,6 +604,121 @@ def summary_line(hw: HardwareInfo) -> str:
     return " · ".join(parts)
 
 
+# ------------------------------------------------------------ --detect & tiers
+@dataclass(frozen=True)
+class DetectInfo:
+    """Parsed ``scripts/run-linux.sh --detect`` one-line summary (plan §4)."""
+
+    tier: str = ""  # t1 | t2 | t3
+    arch: str = ""  # rdna2 | rdna3 | rdna3.5 | rdna4
+    gc: str = ""  # e.g. 10.3.0
+    discrete: bool | None = None
+    vram_mib: int | None = None
+    rebar: bool | None = None
+    ram_mib: int | None = None
+    mesa: str = ""
+    os_id: str = ""
+    raw_line: str = ""
+
+
+_DETECT_LINE_RE = re.compile(r"^Tier:\s+(t[123])\s+(\S+)(.*)$", re.IGNORECASE)
+
+
+def parse_detect_line(text: str) -> DetectInfo | None:
+    """Parse ``Tier: t1 rdna2 gc=10.3.0 dGPU vram=16368 rebar=1 ram=31xxx mesa=26.3 ...``."""
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        m = _DETECT_LINE_RE.match(line)
+        if not m:
+            continue
+        tier = m.group(1).lower()
+        arch = m.group(2).lower()
+        rest = m.group(3).split()
+        kv: dict[str, str] = {}
+        flags: set[str] = set()
+        for tok in rest:
+            if "=" in tok:
+                k, v = tok.split("=", 1)
+                kv[k.lower()] = v
+            else:
+                flags.add(tok.lower())
+        discrete: bool | None = None
+        if "dgpu" in flags:
+            discrete = True
+        elif "apu" in flags or "igpu" in flags:
+            discrete = False
+        vram_mib = int(kv["vram"]) if kv.get("vram", "").isdigit() else None
+        ram_mib = int(kv["ram"]) if kv.get("ram", "").isdigit() else None
+        rebar_val = kv.get("rebar")
+        rebar = True if rebar_val == "1" else (False if rebar_val == "0" else None)
+        return DetectInfo(
+            tier=tier,
+            arch=arch,
+            gc=kv.get("gc", ""),
+            discrete=discrete,
+            vram_mib=vram_mib,
+            rebar=rebar,
+            ram_mib=ram_mib,
+            mesa=kv.get("mesa", ""),
+            os_id=kv.get("os", ""),
+            raw_line=line,
+        )
+    return None
+
+
+def run_detect(
+    run: CommandRunner | None,
+    script: Path | str,
+    *,
+    env: Mapping[str, str] | None = None,
+    timeout: float = 5.0,
+) -> DetectInfo | None:
+    """Run ``bash <script> --detect`` and parse its one-line tier summary."""
+    if run is None:
+        return None
+    res = run(["bash", str(script), "--detect"], timeout=timeout, env=env)
+    if not res.ok:
+        return None
+    return parse_detect_line(res.stdout)
+
+
+def detect_os(root: Path = Path("/")) -> tuple[str, bool, bool]:
+    """Return ``(os_id, is_steamos, is_bazzite)`` from ``/etc/os-release``."""
+    text = ""
+    for rel in ("/etc/os-release", "/usr/lib/os-release"):
+        p = _host(root, rel)
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+            break
+        except OSError:
+            continue
+    fields: dict[str, str] = {}
+    for line in text.splitlines():
+        k, sep, v = line.partition("=")
+        if sep:
+            fields[k.strip()] = v.strip().strip('"').strip("'").lower()
+    os_id = fields.get("ID", "")
+    variant = fields.get("VARIANT_ID", "")
+    like = fields.get("ID_LIKE", "").split()
+    tokens = {os_id, variant, *like}
+    is_steamos = bool(tokens & {"steamos", "holo"})
+    is_bazzite = "bazzite" in tokens or "bazzite" in fields.get("NAME", "").lower()
+    return os_id, is_steamos, is_bazzite
+
+
+def hardware_tier(hw: HardwareInfo, *, detect: DetectInfo | None = None) -> str:
+    """Hardware tier ``t1`` / ``t2`` / ``t3`` matching ``quality-fsr4-plan`` §4."""
+    if detect is not None and detect.tier in ("t1", "t2", "t3"):
+        return detect.tier
+    gpu = hw.gpu
+    if gpu is not None and not gpu.discrete:
+        return "t3"
+    vram = gpu.vram_bytes if gpu else None
+    if vram is not None and vram >= 15360 * MIB and hw.ram_bytes >= 24 * GIB:
+        return "t1"
+    return "t2"
+
+
 # ------------------------------------------------------------ service
 class HardwareProbe:
     """:class:`~radeonvi_launcher.core.services.HardwareService` implementation.
@@ -666,15 +781,19 @@ def create_service(services: Any) -> HardwareProbe:
 __all__ = [
     "AMD_APUS",
     "SUPPORTED_ARCHES",
+    "DetectInfo",
     "HardwareProbe",
     "VulkanDevice",
     "create_service",
+    "detect_os",
     "format_bytes",
     "gpu_arch",
     "hardware_signature",
+    "hardware_tier",
     "is_amd_apu",
     "mesa_version_from",
     "ntsync_state",
+    "parse_detect_line",
     "parse_vulkaninfo_rebar",
     "parse_vulkaninfo_summary",
     "pci_name",
@@ -685,6 +804,7 @@ __all__ = [
     "read_kernel",
     "read_ram_bytes",
     "rebar_state",
+    "run_detect",
     "run_vulkaninfo",
     "summary_line",
 ]

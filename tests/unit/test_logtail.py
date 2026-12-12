@@ -143,6 +143,28 @@ class SourcesTest(unittest.TestCase):
             self.assertEqual(logtail.source_path(paths, "launcher"), paths.launcher_log)
             logging.getLogger("radeonvi_launcher").propagate = True
 
+    def test_parse_fsr_log(self) -> None:
+        ok_lines = [
+            "run-linux: fsr4=fp8 provider=driver gen=rdna4 gc=12.0.0",
+            'ffx: FSR requested=4.1.2 runs="4.1.2"',
+        ]
+        st = logtail.parse_fsr_log(ok_lines)
+        assert st is not None
+        self.assertEqual(st.requested_mode, "fp8")
+        self.assertEqual(st.provider, "driver")
+        self.assertEqual(st.running_version, "4.1.2")
+        self.assertFalse(st.mismatch)
+
+        bad_lines = [
+            "run-linux: fsr4=int8 provider=sdk gen=rdna3 gc=11.0.0",
+            'ffx: runs="3.1.6"',
+            "CRITICAL: FSR 4 requested (int8) but 3.1.6 runs",
+        ]
+        st2 = logtail.parse_fsr_log(bad_lines)
+        assert st2 is not None
+        self.assertTrue(st2.mismatch)
+        self.assertEqual(st2.running_version, "3.1.6")
+
 
 if __name__ == "__main__":
     unittest.main()
