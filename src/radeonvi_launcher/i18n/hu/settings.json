@@ -308,7 +308,7 @@
   "env.LARP_HDR.title": "HDR10",
   "env.LARP_HDR.desc": "Nagy dinamikatartományú kimenet Waylanden keresztül. Az automatikus Wayland munkamenetben bekapcsolja. Az indítási beállítás (HDR10 vagy SDR) erősebb ennél.",
   "env.LARP_HDR_PAPER_WHITE.title": "HDR papírfehér",
-  "env.LARP_HDR_PAPER_WHITE.desc": "A menük és a HUD fényereje HDR-ben, nitben. A legtöbb HDR-monitorhoz 200 illik; világos szobában emeld.",
+  "env.LARP_HDR_PAPER_WHITE.desc": "A menük és a HUD fényereje HDR-ben, nitben. A legtöbb HDR-monitorhoz 150 illik; világos szobában emeld.",
   "env.LARP_VSYNC.title": "VSync",
   "env.LARP_VSYNC.desc": "Megvárja a kijelző frissítését. Megszünteti a képtörést, de növeli a késleltetést; VRR-monitorral hagyd kikapcsolva.",
   "env.LARP_PERF_OVERLAY.title": "Élő FPS-kijelző",

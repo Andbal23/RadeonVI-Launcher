@@ -308,7 +308,7 @@
   "env.LARP_HDR.title": "HDR10",
   "env.LARP_HDR.desc": "High dynamic range output through Wayland. Automatic turns it on in a Wayland session. The launch preset (HDR10 or SDR) wins over this.",
   "env.LARP_HDR_PAPER_WHITE.title": "HDR paper white",
-  "env.LARP_HDR_PAPER_WHITE.desc": "Brightness of menus and the HUD in HDR, in nits. 200 suits most HDR monitors; raise it in a bright room.",
+  "env.LARP_HDR_PAPER_WHITE.desc": "Brightness of menus and the HUD in HDR, in nits. 150 suits most HDR monitors; raise it in a bright room.",
   "env.LARP_VSYNC.title": "VSync",
   "env.LARP_VSYNC.desc": "Waits for the display refresh. Removes tearing but adds latency; leave off with a VRR monitor.",
   "env.LARP_PERF_OVERLAY.title": "Live FPS overlay",

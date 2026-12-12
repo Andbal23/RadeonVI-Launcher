@@ -36,7 +36,7 @@ ENGINE_DEFAULTS: Mapping[str, str] = {
     "LARP_STREAM_THIN": "off",
     "LARP_GAMEMODE": "1",
     "LARP_HDR": "1",  # run-linux.sh turns HDR on under Wayland when unset
-    "LARP_HDR_PAPER_WHITE": "200",
+    "LARP_HDR_PAPER_WHITE": "150",
     "LARP_CARD_BUDGET_MB": "",
     "LARP_MIP_BIAS": "off",
     "LARP_FSR4": "auto",
@@ -176,7 +176,7 @@ def recommend(
     if wayland and hdr_capable is not False:
         reason_hdr = "setup.rec.reason.hdr_bazzite" if is_bazzite else "setup.rec.reason.hdr"
         out.append(Recommendation("hdr", LINUX_ENV, "LARP_HDR", "1", _env(env, "LARP_HDR"), reason_hdr))
-        out.append(Recommendation("paper_white", LINUX_ENV, "LARP_HDR_PAPER_WHITE", "200",
+        out.append(Recommendation("paper_white", LINUX_ENV, "LARP_HDR_PAPER_WHITE", "150",
                                   _env(env, "LARP_HDR_PAPER_WHITE"), "setup.rec.reason.paper_white"))
 
     # --- Tier & GPU-generation recommendations (RDNA2/3/4, APU, SteamOS/Bazzite)

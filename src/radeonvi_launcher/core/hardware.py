@@ -618,49 +618,92 @@ class DetectInfo:
     ram_mib: int | None = None
     mesa: str = ""
     os_id: str = ""
+    pci: str = ""
+    did: str = ""
+    flatpak: bool | None = None
+    gamescope: bool | None = None
+    fsr4: str = ""
+    provider: str = ""
+    card_budget_mib: int | None = None
+    res: str = ""
     raw_line: str = ""
 
 
 _DETECT_LINE_RE = re.compile(r"^Tier:\s+(t[123])\s+(\S+)(.*)$", re.IGNORECASE)
+_DETECT_KV_RE = re.compile(r"^tier=(t[123])\b(.*)$", re.IGNORECASE)
+
+
+def _flag01(val: str | None) -> bool | None:
+    if val == "1":
+        return True
+    if val == "0":
+        return False
+    return None
+
+
+def _opt_int(val: str | None) -> int | None:
+    return int(val) if val and val.isdigit() else None
 
 
 def parse_detect_line(text: str) -> DetectInfo | None:
-    """Parse ``Tier: t1 rdna2 gc=10.3.0 dGPU vram=16368 rebar=1 ram=31xxx mesa=26.3 ...``."""
+    """Parse ``scripts/run-linux.sh --detect`` key=value output or legacy ``Tier: ...``."""
     for raw in (text or "").splitlines():
         line = raw.strip()
-        m = _DETECT_LINE_RE.match(line)
-        if not m:
+        if not line:
             continue
-        tier = m.group(1).lower()
-        arch = m.group(2).lower()
-        rest = m.group(3).split()
         kv: dict[str, str] = {}
         flags: set[str] = set()
-        for tok in rest:
+        tier = ""
+        arch = ""
+
+        m_kv = _DETECT_KV_RE.match(line)
+        if m_kv:
+            tier = m_kv.group(1).lower()
+            tokens = line.split()
+        else:
+            m_leg = _DETECT_LINE_RE.match(line)
+            if not m_leg:
+                continue
+            tier = m_leg.group(1).lower()
+            arch = m_leg.group(2).lower()
+            tokens = m_leg.group(3).split()
+
+        for tok in tokens:
             if "=" in tok:
                 k, v = tok.split("=", 1)
                 kv[k.lower()] = v
             else:
                 flags.add(tok.lower())
+
+        if not arch:
+            arch = kv.get("gen", "").lower()
+
         discrete: bool | None = None
-        if "dgpu" in flags:
+        if kv.get("apu") in ("0", "1"):
+            discrete = kv["apu"] == "0"
+        elif "dgpu" in flags:
             discrete = True
         elif "apu" in flags or "igpu" in flags:
             discrete = False
-        vram_mib = int(kv["vram"]) if kv.get("vram", "").isdigit() else None
-        ram_mib = int(kv["ram"]) if kv.get("ram", "").isdigit() else None
-        rebar_val = kv.get("rebar")
-        rebar = True if rebar_val == "1" else (False if rebar_val == "0" else None)
+
         return DetectInfo(
             tier=tier,
             arch=arch,
             gc=kv.get("gc", ""),
             discrete=discrete,
-            vram_mib=vram_mib,
-            rebar=rebar,
-            ram_mib=ram_mib,
+            vram_mib=_opt_int(kv.get("vram_mb") or kv.get("vram")),
+            rebar=_flag01(kv.get("rebar")),
+            ram_mib=_opt_int(kv.get("ram_mb") or kv.get("ram")),
             mesa=kv.get("mesa", ""),
             os_id=kv.get("os", ""),
+            pci=kv.get("pci", ""),
+            did=kv.get("did", ""),
+            flatpak=_flag01(kv.get("flatpak")),
+            gamescope=_flag01(kv.get("gamescope")),
+            fsr4=kv.get("fsr4", ""),
+            provider=kv.get("provider", ""),
+            card_budget_mib=_opt_int(kv.get("card_budget_mb")),
+            res=kv.get("res", ""),
             raw_line=line,
         )
     return None

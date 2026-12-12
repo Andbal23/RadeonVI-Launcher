@@ -540,7 +540,7 @@ _ENV_ITEMS: tuple[Item, ...] = (
          choices=(_c("1", "settings.choice.on"), _c("0", "settings.choice.off")),
          default=None, default_label_key="settings.default.auto", when=When.START, order=40,
          enabled_if=(_WAYLAND,), keywords=("hdr10", "wayland")),
-    _env("LARP_HDR_PAPER_WHITE", Tab.DISPLAY, "hdr", Control.SLIDER, default="200", minimum=80, maximum=500,
+    _env("LARP_HDR_PAPER_WHITE", Tab.DISPLAY, "hdr", Control.SLIDER, default="150", minimum=80, maximum=500,
          step=10, unit="nits", when=When.START, order=41, visible_if=(_HDR_ON,), enabled_if=(_WAYLAND,),
          keywords=("brightness", "nits")),
     _toggle_env("LARP_VSYNC", Tab.DISPLAY, "picture", "0", when=When.START, order=62, keywords=("tearing",)),

@@ -274,6 +274,31 @@ class HelpersTest(unittest.TestCase):
 
 class DetectAndTiersTest(unittest.TestCase):
     def test_parse_detect_line_and_tiers(self) -> None:
+        real = (
+            "tier=t1 gen=rdna2 gc=10.3.0 apu=0 pci=0000:07:00.0 did=73bf "
+            "vram_mb=16368 rebar=1 ram_mb=32004 mesa=26.3.2 os=linux "
+            "flatpak=0 gamescope=0 fsr4=off provider=none card_budget_mb=14732 res=3840x2160"
+        )
+        det_real = hw.parse_detect_line(real)
+        assert det_real is not None
+        self.assertEqual(det_real.tier, "t1")
+        self.assertEqual(det_real.arch, "rdna2")
+        self.assertEqual(det_real.gc, "10.3.0")
+        self.assertTrue(det_real.discrete)
+        self.assertEqual(det_real.pci, "0000:07:00.0")
+        self.assertEqual(det_real.did, "73bf")
+        self.assertEqual(det_real.vram_mib, 16368)
+        self.assertTrue(det_real.rebar)
+        self.assertEqual(det_real.ram_mib, 32004)
+        self.assertEqual(det_real.mesa, "26.3.2")
+        self.assertEqual(det_real.os_id, "linux")
+        self.assertFalse(det_real.flatpak)
+        self.assertFalse(det_real.gamescope)
+        self.assertEqual(det_real.fsr4, "off")
+        self.assertEqual(det_real.provider, "none")
+        self.assertEqual(det_real.card_budget_mib, 14732)
+        self.assertEqual(det_real.res, "3840x2160")
+
         line = "Tier: t1 rdna2 gc=10.3.0 dGPU vram=16368 rebar=1 ram=32100 mesa=26.3.1 os=cachyos"
         det = hw.parse_detect_line(line)
         assert det is not None
