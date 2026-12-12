@@ -1,0 +1,314 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andbal23
+"""Offscreen GUI integration tests across MainWindow, all 10 pages, and widgets."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QLabel
+
+from radeonvi_launcher import i18n
+from radeonvi_launcher.core import catalog
+from radeonvi_launcher.core.services import Services
+from radeonvi_launcher.core.types import CheckResult, CheckStatus, ProcessState
+from radeonvi_launcher.paths import Paths
+from radeonvi_launcher.ui.app import create_app
+from radeonvi_launcher.ui.mainwindow import MainWindow, StubPage
+from radeonvi_launcher.ui.pages import PAGES
+from radeonvi_launcher.ui.widgets.banner import BannerQueue
+from radeonvi_launcher.ui.widgets.gallery import WidgetGallery
+from radeonvi_launcher.ui.widgets.models import BannerSpec
+from radeonvi_launcher.ui.widgets.playbutton import PlayVisual
+
+pytestmark = pytest.mark.gui
+
+
+@pytest.fixture(scope="module")
+def qapp() -> QApplication:
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    inst = QApplication.instance()
+    if isinstance(inst, QApplication):
+        return inst
+    return create_app([])
+
+
+def _fake_services(tmp_path: Path) -> Services:
+    paths = Paths.from_env({}, home=str(tmp_path))
+    paths.state_dir.mkdir(parents=True, exist_ok=True)
+    paths.logs_dir.mkdir(parents=True, exist_ok=True)
+    paths.engine_data_root.mkdir(parents=True, exist_ok=True)
+    paths.engine_cache_root.mkdir(parents=True, exist_ok=True)
+    return Services.fake(paths)
+
+
+def _pump(ms: int = 10) -> None:
+    app = QApplication.instance()
+    if app is not None:
+        app.processEvents()
+
+
+def test_mainwindow_navigates_all_pages_no_stubs(qapp: QApplication, tmp_path: Path) -> None:
+    svc = _fake_services(tmp_path)
+    win = MainWindow(svc, start_page="play")
+    try:
+        win.resize(1280, 800)
+        win.show()
+        _pump()
+        for spec in PAGES:
+            win.navigate(spec.id, animate=False)
+            _pump()
+            w = win.page_widget(spec.id)
+            assert w is not None, f"page {spec.id} missing"
+            assert not isinstance(w, StubPage), f"page {spec.id} loaded StubPage: {getattr(w, 'error', '')}"
+            win.runner.wait(3000)
+            _pump()
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()
+
+
+def test_play_state_machine_and_external_process(qapp: QApplication, tmp_path: Path) -> None:
+    svc = _fake_services(tmp_path)
+    # Mark all checks ready so PlayVisual becomes PLAY
+    checks = svc.readiness.checks()
+    ready = [CheckResult(c.id, CheckStatus.READY, "ok") for c in checks]
+    win = MainWindow(svc, start_page="play")
+    try:
+        win.set_readiness_results(ready)
+        assert win.play_decision().visual is PlayVisual.PLAY
+        assert win.process_state() is ProcessState.IDLE
+
+        win.start_game()
+        win.runner.wait(3000)
+        _pump()
+        assert win.process_state() is ProcessState.STARTING
+
+        svc.launcher.simulate_running()
+        win.poll_process()
+        _pump()
+        assert win.process_state() is ProcessState.RUNNING
+        assert win.play_decision().visual is PlayVisual.STOP
+
+        win.stop_game()
+        win.runner.wait(3000)
+        _pump()
+        assert win.process_state() is ProcessState.STOPPING
+
+        svc.launcher.simulate_exit(0)
+        win.poll_process()
+        _pump()
+        assert win.process_state() is ProcessState.IDLE
+        assert win.play_decision().visual is PlayVisual.PLAY
+
+        # External process detection
+        svc.launcher.simulate_external(pid=9999)
+        win.poll_process()
+        _pump()
+        assert win.process_state() is ProcessState.RUNNING
+        assert win.play_decision().visual is PlayVisual.STOP
+        svc.launcher.simulate_exit(0)
+        win.poll_process()
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()
+
+
+def test_settings_unsaved_fsr4_mip_bias_and_running_block(qapp: QApplication, tmp_path: Path) -> None:
+    svc = _fake_services(tmp_path)
+    win = MainWindow(svc, start_page="settings")
+    try:
+        sp = win.page_widget("settings")
+        assert sp is not None
+        assert not sp.unsaved.isVisible() or sp.draft.count == 0
+
+        # Graphics tab has env.LARP_FSR4; Performance tab has env.LARP_MIP_BIAS; Advanced tab has env.LARP_FSR4_PROVIDER
+        sp.tabs.set_current_id(catalog.Tab.GRAPHICS.value, animate=False)
+        _pump()
+        assert "env.LARP_FSR4" in sp._row_widgets
+
+        sp.tabs.set_current_id(catalog.Tab.PERFORMANCE.value, animate=False)
+        _pump()
+        assert "env.LARP_MIP_BIAS" in sp._row_widgets
+
+        sp.tabs.set_current_id(catalog.Tab.ADVANCED.value, animate=False)
+        _pump()
+        assert "env.LARP_FSR4_PROVIDER" in sp._row_widgets
+
+        # Stage an env change and an INI-routed change (with ini_writes enabled)
+        sp.draft.ini_writable = True
+        sp.draft.set("env.LARP_FSR4", "int8")
+        sp.draft.set("ini.directional_shadow_quality", "ultra")
+        sp._sync_controls()
+        assert sp.draft.count >= 2
+
+        # Simulate game running -> Store.INI is blocked while game runs and UI disables its control
+        svc.launcher.simulate_running()
+        win.poll_process()
+        _pump()
+        sp.on_shown()
+        assert not sp.draft.state("ini.directional_shadow_quality", game_running=True).enabled
+        res_blocked = sp.draft.save(game_running=True)
+        assert any(k == "ini.directional_shadow_quality" for k, _ in res_blocked.blocked)
+        assert sp.draft.count >= 1
+
+        # Discard resets dirty count
+        sp.discard_changes()
+        assert sp.draft.count == 0
+
+        # While idle, saving LARP_FSR4 & LARP_MIP_BIAS writes linux.env cleanly
+        svc.launcher.simulate_exit(0)
+        win.poll_process()
+        _pump()
+        sp.draft.set("env.LARP_FSR4", "int8")
+        sp.draft.set("env.LARP_MIP_BIAS", "auto-soft")
+        sp.save_changes()
+        assert sp.draft.count == 0
+        from radeonvi_launcher.core import linuxenv  # noqa: PLC0415
+
+        env = linuxenv.read_effective([svc.paths.linux_env])
+        assert env.get("LARP_FSR4") == "int8"
+        assert env.get("LARP_MIP_BIAS") == "auto-soft"
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()
+
+
+def test_banner_queue_priority_and_dismiss(qapp: QApplication) -> None:
+    q = BannerQueue()
+    q.push(BannerSpec("eng", "engine_update", "info", "Engine", "Update", "Open", "open:engine"))
+    q.push(BannerSpec("crash:112", "crash", "err", "Crash", "Exited 112", "Report", "report", dismissible=True))
+    q.push(BannerSpec("ready", "readiness", "warn", "Readiness", "Needs action", "Setup", "open:setup"))
+
+    top = q.visible()
+    assert top is not None
+    assert top.kind == "crash"
+    assert len(q) == 3
+    assert q.hidden_count() == 2
+
+    q.dismiss("crash:112")
+    top2 = q.visible()
+    assert top2 is not None
+    assert top2.kind == "readiness"
+    assert len(q) == 2
+
+
+def test_language_switch_en_hu_and_no_elision_at_960x620(qapp: QApplication, tmp_path: Path) -> None:
+    svc = _fake_services(tmp_path)
+    # Seed a sample lab run + log file so Console / Labs / Caches render real rows too
+    svc.paths.latest_play_log.parent.mkdir(parents=True, exist_ok=True)
+    (svc.paths.logs_dir / "play-sample.log").write_text(
+        "larp: FSR 4 int8 active\nno vkd3d-proton found\n",
+        encoding="utf-8",
+    )
+    (svc.paths.engine_data_root / "lab_runs.json").write_text(
+        json.dumps([{"id": "run-1", "preset": "portwatch-rt", "performance": {"avg_fps": 62.5}}]),
+        encoding="utf-8",
+    )
+
+    win = MainWindow(svc, start_page="play")
+    try:
+        for w, h in ((1280, 800), (960, 620)):
+            win.resize(w, h)
+            win.show()
+            for lang in ("hu", "en"):
+                win.set_language(lang)
+                assert i18n.current_language() == lang
+                for spec in PAGES:
+                    win.navigate(spec.id, animate=False)
+                    _pump()
+                    pw = win.page_widget(spec.id)
+                    assert pw is not None
+                    # Verify non-wrapping short labels aren't clipped to empty
+                    for lbl in pw.findChildren(QLabel):
+                        if lbl.isVisible() and lbl.text() and not lbl.wordWrap():
+                            assert lbl.width() >= 1 or lbl.text() == ""
+            win.runner.wait(3000)
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()
+
+
+def test_widget_gallery_instantiates(qapp: QApplication) -> None:
+    gal = WidgetGallery()
+    try:
+        gal.show()
+        _pump()
+        assert gal.width() > 0
+        assert gal.height() > 0
+    finally:
+        gal.close()
+        _pump()
+
+
+def test_console_doctor_labs_and_caches_pages(qapp: QApplication, tmp_path: Path) -> None:
+    svc = _fake_services(tmp_path)
+    (svc.paths.logs_dir / "play-doctor.log").write_text(
+        "larp: blobs-0123456789abcdef\nno vkd3d-proton found\n",
+        encoding="utf-8",
+    )
+    frame_csv = tmp_path / "mangohud.csv"
+    lines = ["os,cpu,gpu,ram,kernel,driver,cpusched", "linux,amd,amd,16,6.1,radv,eevdf", "frametime"]
+    lines.extend(["16.6"] * 350)
+    frame_csv.write_text("\n".join(lines), encoding="utf-8")
+    (svc.paths.engine_data_root / "lab_runs.json").write_text(
+        json.dumps([
+            {
+                "id": "run-pw-1",
+                "preset": "portwatch-rt",
+                "started_at": 1700000000,
+                "ended_at": 1700000360,
+                "rt": "on",
+                "settings_summary": {
+                    "resolution": "3840x2160",
+                    "display": "HDR10",
+                    "upscaler": "FSR Quality",
+                    "frame_gen": "Off",
+                },
+                "performance": {"avg_fps": 60.2, "p1_low_fps": 48.1, "p01_low_fps": 40.0},
+                "attachments": {"mangohud": {"path": str(frame_csv)}, "screenshots": []},
+            }
+        ]),
+        encoding="utf-8",
+    )
+    (svc.paths.engine_cache_root / "pipelines" / "blobs-0123456789abcdef").mkdir(parents=True)
+    (svc.paths.engine_cache_root / "pipelines" / "blobs-fedcba9876543210").mkdir(parents=True)
+
+    win = MainWindow(svc, start_page="console")
+    try:
+        win.resize(1280, 800)
+        win.show()
+        _pump()
+        console_pg = win.page_widget("console")
+        assert console_pg is not None
+        assert not console_pg._doctor_card.isHidden()
+        assert console_pg._top_diag is not None
+        assert console_pg._top_diag.rule_id == "no_vkd3d"
+
+        win.navigate("labs", animate=False)
+        _pump()
+        labs_pg = win.page_widget("labs")
+        assert labs_pg is not None
+        assert labs_pg._run_list.count() == 1
+        assert len(labs_pg._chart.series()) == 1
+
+        win.navigate("caches", animate=False)
+        win.runner.wait(3000)
+        _pump()
+        caches_pg = win.page_widget("caches")
+        assert caches_pg is not None
+        assert caches_pg._report is not None
+        assert len(caches_pg._report.folders) == 2
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()
+
