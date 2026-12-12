@@ -1,0 +1,27 @@
+GPU0:
+VkPhysicalDeviceMemoryProperties:
+=================================
+memoryHeaps: count = 3
+	memoryHeaps[0]:
+		size   = 16911433728 (0x3f0000000) (15.75 GiB)
+		flags:
+			None
+	memoryHeaps[1]:
+		size   = 16911433728 (0x3f0000000) (15.75 GiB)
+		flags: count = 1
+			MEMORY_HEAP_DEVICE_LOCAL_BIT
+	memoryHeaps[2]:
+		size   = 268435456 (0x10000000) (256.00 MiB)
+		flags: count = 1
+			MEMORY_HEAP_DEVICE_LOCAL_BIT
+memoryTypes: count = 2
+	memoryTypes[0]:
+		heapIndex     = 1
+		propertyFlags = 0x0001: count = 1
+			MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+	memoryTypes[1]:
+		heapIndex     = 2
+		propertyFlags = 0x0007: count = 3
+			MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+			MEMORY_PROPERTY_HOST_VISIBLE_BIT
+			MEMORY_PROPERTY_HOST_COHERENT_BIT

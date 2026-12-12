@@ -1,0 +1,4 @@
+os,cpu,gpu,ram,kernel,driver,cpuscheduler
+Arch Linux,AMD Ryzen 7 7800X3D,AMD Radeon RX 7900 XTX,32 GB,7.3.7-zen1-1-zen,Mesa 26.0.1,performance
+--------------------FRAME METRICS--------------------
+fps,frametime,cpu_load,gpu_load,cpu_temp,gpu_temp,elapsed

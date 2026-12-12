@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# RadeonVI Launcher AppImage entry point. All argument dispatch (--play,
+# --check, GUI, ...) happens in Python; this only records the AppDir so the
+# launcher can strip it from child process environments (hostenv.py).
+HERE="$(dirname "$(readlink -f "$0")")"
+export RVL_APPDIR="$HERE"
+exec "$HERE/usr/bin/radeonvi-launcher/radeonvi-launcher" "$@"

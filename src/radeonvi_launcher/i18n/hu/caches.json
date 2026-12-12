@@ -1,1 +1,17 @@
-{}
+{
+  "title": "Shader-gyorsítótárak",
+  "area.shaders": "Lefordított shaderek",
+  "area.pipelines": "Pipeline-gyorsítótárak",
+  "area.images": "Előkészített játékképek",
+  "area.dstorage": "DirectStorage-gyorsítótár",
+  "area.engine_mesa": "Mesa shader-gyorsítótár (RadeonVI)",
+  "area.engine_vkd3d": "vkd3d-proton gyorsítótár (RadeonVI)",
+  "area.mesa": "Mesa shader-gyorsítótár (rendszer)",
+  "area.mesa_legacy": "Mesa shader-gyorsítótár (régi formátum)",
+  "reason.fixed": "A motor megtartja",
+  "reason.active_log": "Aktív (az utolsó játéknapló szerint)",
+  "reason.active_newest": "Aktív (legutóbb használt)",
+  "reason.companion": "Előző illesztőprogram-verzió, visszaálláshoz megtartva",
+  "error.game_running": "A gyorsítótárak módosítása előtt állítsd le a játékot.",
+  "saves.error.empty": "Még nincs mentés, amiről biztonsági másolat készülhetne."
+}

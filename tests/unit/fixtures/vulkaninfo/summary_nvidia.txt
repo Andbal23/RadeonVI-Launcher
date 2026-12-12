@@ -1,0 +1,13 @@
+Devices:
+========
+GPU0:
+	apiVersion         = 1.4.312
+	driverVersion      = 580.82.9.0
+	vendorID           = 0x10de
+	deviceID           = 0x2684
+	deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+	deviceName         = NVIDIA GeForce RTX 4090
+	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
+	driverName         = NVIDIA
+	driverInfo         = 580.82.09
+	conformanceVersion = 1.4.1.0

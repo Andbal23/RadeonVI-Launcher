@@ -1,0 +1,13 @@
+Devices:
+========
+GPU0:
+	apiVersion         = 1.3.287
+	driverVersion      = 2.0.302
+	vendorID           = 0x1002
+	deviceID           = 0x7550
+	deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+	deviceName         = AMD Radeon RX 9070 XT
+	driverID           = DRIVER_ID_AMD_OPEN_SOURCE
+	driverName         = AMD open-source driver
+	driverInfo         = 2024.Q4.1 (LLPC)
+	conformanceVersion = 1.3.0.0

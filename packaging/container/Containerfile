@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andbal23
+#
+# Build image for the RadeonVI Launcher AppImage (spec section 12).
+# ubuntu:22.04 sets the glibc 2.35 baseline; deadsnakes provides CPython 3.12
+# with a shared libpython (PyInstaller needs it). Nothing from the repository
+# is copied in: the source is mounted read-only at /src at run time.
+#
+#   podman build -t radeonvi-launcher-build:22.04 -f packaging/container/Containerfile packaging/container
+ARG BASE_IMAGE=docker.io/library/ubuntu:22.04
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates gnupg software-properties-common \
+ && add-apt-repository -y ppa:deadsnakes/ppa \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends \
+      python3.12 python3.12-dev python3.12-venv \
+      binutils patchelf file zstd xz-utils ca-certificates \
+      desktop-file-utils appstream librsvg2-bin \
+      xvfb xauth \
+      libgl1 libegl1 libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0 \
+      libx11-6 libx11-xcb1 libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+      libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxcb-randr0 libxcb-shape0 \
+      libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-render0 libxcb-util1 \
+      libxkbcommon0 libxkbcommon-x11-0 \
+      libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+      fonts-dejavu-core \
+ && apt-get purge -y --auto-remove software-properties-common \
+ && rm -rf /var/lib/apt/lists/*
+
+# Sanity: the baseline this image exists for.
+RUN ldd --version | head -n1 && python3.12 --version
+
+WORKDIR /build

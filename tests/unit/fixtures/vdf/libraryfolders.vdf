@@ -1,0 +1,25 @@
+"libraryfolders"
+{
+	// the Steam root itself
+	"0"
+	{
+		"path"		"/home/user/.local/share/Steam"
+		"label"		""
+		"contentid"		"1234567890"
+		"totalsize"		"0"
+		"apps"
+		{
+			"228980"		"123456"
+		}
+	}
+	"1"
+	{
+		"path"		"/mnt/games/SteamLibrary"
+		"label"		"Games \"SSD\""
+		"contentid"		"987654321"
+		"totalsize"		"2000000000000"
+		"apps"
+		{
+		}
+	}
+}

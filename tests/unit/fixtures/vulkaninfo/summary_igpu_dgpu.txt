@@ -1,0 +1,24 @@
+Devices:
+========
+GPU0:
+	apiVersion         = 1.4.318
+	driverVersion      = 25.2.3
+	vendorID           = 0x1002
+	deviceID           = 0x744c
+	deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+	deviceName         = AMD Radeon RX 7900 XTX (RADV NAVI31)
+	driverID           = DRIVER_ID_MESA_RADV
+	driverName         = radv
+	driverInfo         = Mesa 25.2.3 (git-1a2b3c4d5e)
+	conformanceVersion = 1.4.0.0
+GPU1:
+	apiVersion         = 1.4.318
+	driverVersion      = 25.2.3
+	vendorID           = 0x1002
+	deviceID           = 0x164e
+	deviceType         = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+	deviceName         = AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)
+	driverID           = DRIVER_ID_MESA_RADV
+	driverName         = radv
+	driverInfo         = Mesa 25.2.3 (git-1a2b3c4d5e)
+	conformanceVersion = 1.4.0.0

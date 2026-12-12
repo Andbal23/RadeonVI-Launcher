@@ -1,1 +1,66 @@
-{}
+{
+  "button.play": "JÁTÉK",
+  "button.fix_and_play": "JAVÍT ÉS INDÍT",
+  "button.starting": "INDUL…",
+  "button.stop": "LEÁLLÍT",
+  "button.stopping": "LEÁLL…",
+  "tooltip.busy": "Várd meg a futó feladat végét.",
+  "tooltip.blocked": "Előbb javítsd a(z) „{check}” elemet a Telepítés és állapot oldalon.",
+  "tooltip.fix_and_play": {
+    "one": "Lefuttat {count} biztonságos javítást, majd elindítja a játékot.",
+    "other": "Lefuttat {count} biztonságos javítást, majd elindítja a játékot."
+  },
+  "ready.ok": "Indulásra kész",
+  "ready.checking": "A rendszer ellenőrzése…",
+  "ready.required": {
+    "one": "{count} dolog vár javításra az első indítás előtt",
+    "other": "{count} dolog vár javításra az első indítás előtt"
+  },
+  "ready.recommended": {
+    "one": "Kész · {count} javaslat",
+    "other": "Kész · {count} javaslat"
+  },
+  "ready.engine_update": "Kész · motorfrissítés érhető el",
+  "ready.running": "A játék fut",
+  "dock.link": "Telepítés és állapot",
+  "dock.link_count": "{ready}/{total} ellenőrzés kész",
+  "chip.custom": "Egyéni",
+  "chip.overlay": "FPS overlay",
+  "hero.eyebrow": "Linux · AMD RADV",
+  "hero.first_launch": "Az első indítás lefordítja a shadereket és pipeline-okat (5–30 perc). Ez csak egyszer történik meg.",
+  "action.add_to_steam": "Hozzáadás a Steamhez",
+  "action.open_saves": "Mentések mappája",
+  "action.backup_saves": "Mentések biztonsági mentése",
+  "action.run_benchmark": "Benchmark futtatása",
+  "last.title": "Előző játékmenet",
+  "last.none": "Még nem volt játékmenet. Nyomd meg a JÁTÉK gombot az elsőhöz.",
+  "last.started": "Kezdés",
+  "last.duration": "Időtartam",
+  "last.exit": "Kilépés",
+  "last.avg_fps": "Átlag FPS",
+  "last.exit_ok": "Rendben kilépett",
+  "last.exit_crash": "Összeomlott (kód: {code})",
+  "last.open_log": "Napló megnyitása",
+  "last.report": "Jelentés készítése",
+  "news.title": "Újdonságok",
+  "news.none": "A kiadási jegyzetek itt jelennek meg, amint telepítesz egy motor kiadást.",
+  "news.all": "Összes jegyzet",
+  "presets.title": "Gyorsindítás",
+  "presets.desc": "Felbontás és HDR a következő indításhoz.",
+  "preset.4k-hdr": "4K HDR10",
+  "preset.4k-sdr": "4K SDR",
+  "preset.1440p-hdr": "1440p HDR10",
+  "preset.custom": "Egyéni",
+  "toast.starting": "A játék indul…",
+  "toast.running": "A játék fut. A launcher a háttérben pihen.",
+  "toast.external": "Futó játék észlelve (a launcheren kívül indult).",
+  "toast.stopped": "A játék leállt.",
+  "toast.exited": "A játék kilépett (kód: {code}).",
+  "toast.start_failed": "A játék nem indítható: {error}",
+  "toast.stop_failed": "A játék nem állítható le: {error}",
+  "toast.fix_failed": "Egy javítás sikertelen: {error}",
+  "toast.fixes_done": {
+    "one": "{count} javítás alkalmazva.",
+    "other": "{count} javítás alkalmazva."
+  }
+}

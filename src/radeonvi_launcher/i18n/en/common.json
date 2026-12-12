@@ -1,1 +1,42 @@
-{}
+{
+  "action.ok": "OK",
+  "action.cancel": "Cancel",
+  "action.close": "Close",
+  "action.save": "Save",
+  "action.discard": "Discard",
+  "action.copy": "Copy",
+  "action.copied": "Copied",
+  "action.open": "Open",
+  "action.open_folder": "Open folder",
+  "action.retry": "Retry",
+  "action.dismiss": "Dismiss",
+  "action.continue": "Continue",
+  "action.back": "Back",
+  "action.next": "Next",
+  "action.details": "Details",
+  "action.learn_more": "Learn more",
+  "status.ready": "Ready",
+  "status.needs_action": "Needs action",
+  "status.checking": "Checking",
+  "status.optional": "Optional",
+  "status.unsupported": "Unsupported",
+  "status.error": "Error",
+  "status.recommended": "Recommended",
+  "value.unknown": "Unknown",
+  "value.none": "None",
+  "value.on": "On",
+  "value.off": "Off",
+  "time.just_now": "just now",
+  "time.minutes_ago": {
+    "one": "{count} minute ago",
+    "other": "{count} minutes ago"
+  },
+  "time.hours_ago": {
+    "one": "{count} hour ago",
+    "other": "{count} hours ago"
+  },
+  "time.days_ago": {
+    "one": "{count} day ago",
+    "other": "{count} days ago"
+  }
+}

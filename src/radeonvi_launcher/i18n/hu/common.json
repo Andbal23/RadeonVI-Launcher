@@ -1,1 +1,42 @@
-{}
+{
+  "action.ok": "OK",
+  "action.cancel": "Mégse",
+  "action.close": "Bezárás",
+  "action.save": "Mentés",
+  "action.discard": "Elvetés",
+  "action.copy": "Másolás",
+  "action.copied": "Másolva",
+  "action.open": "Megnyitás",
+  "action.open_folder": "Mappa megnyitása",
+  "action.retry": "Újra",
+  "action.dismiss": "Elrejtés",
+  "action.continue": "Tovább",
+  "action.back": "Vissza",
+  "action.next": "Következő",
+  "action.details": "Részletek",
+  "action.learn_more": "Bővebben",
+  "status.ready": "Kész",
+  "status.needs_action": "Teendő",
+  "status.checking": "Ellenőrzés",
+  "status.optional": "Opcionális",
+  "status.unsupported": "Nem támogatott",
+  "status.error": "Hiba",
+  "status.recommended": "Ajánlott",
+  "value.unknown": "Ismeretlen",
+  "value.none": "Nincs",
+  "value.on": "Be",
+  "value.off": "Ki",
+  "time.just_now": "épp most",
+  "time.minutes_ago": {
+    "one": "{count} perce",
+    "other": "{count} perce"
+  },
+  "time.hours_ago": {
+    "one": "{count} órája",
+    "other": "{count} órája"
+  },
+  "time.days_ago": {
+    "one": "{count} napja",
+    "other": "{count} napja"
+  }
+}

@@ -1,1 +1,66 @@
-{}
+{
+  "button.play": "PLAY",
+  "button.fix_and_play": "FIX & PLAY",
+  "button.starting": "STARTING…",
+  "button.stop": "STOP",
+  "button.stopping": "STOPPING…",
+  "tooltip.busy": "Wait for the running task to finish.",
+  "tooltip.blocked": "Fix “{check}” in Setup & Readiness first.",
+  "tooltip.fix_and_play": {
+    "one": "Runs {count} safe fix, then launches the game.",
+    "other": "Runs {count} safe fixes, then launches the game."
+  },
+  "ready.ok": "Ready to play",
+  "ready.checking": "Checking your system…",
+  "ready.required": {
+    "one": "{count} thing needs attention before first launch",
+    "other": "{count} things need attention before first launch"
+  },
+  "ready.recommended": {
+    "one": "Ready · {count} recommendation",
+    "other": "Ready · {count} recommendations"
+  },
+  "ready.engine_update": "Ready · engine update available",
+  "ready.running": "Game running",
+  "dock.link": "Setup & Readiness",
+  "dock.link_count": "{ready}/{total} checks ready",
+  "chip.custom": "Custom",
+  "chip.overlay": "FPS overlay",
+  "hero.eyebrow": "Linux · AMD RADV",
+  "hero.first_launch": "First launch compiles shaders and pipelines (5–30 min). This is a one-time cost.",
+  "action.add_to_steam": "Add to Steam",
+  "action.open_saves": "Open saves folder",
+  "action.backup_saves": "Back up saves",
+  "action.run_benchmark": "Run benchmark",
+  "last.title": "Last session",
+  "last.none": "No sessions yet. Press PLAY to start your first one.",
+  "last.started": "Started",
+  "last.duration": "Duration",
+  "last.exit": "Exit",
+  "last.avg_fps": "Avg FPS",
+  "last.exit_ok": "Clean exit",
+  "last.exit_crash": "Crashed (code {code})",
+  "last.open_log": "Open log",
+  "last.report": "Create report",
+  "news.title": "What's new",
+  "news.none": "Release notes appear here once an engine release is installed.",
+  "news.all": "All notes",
+  "presets.title": "Quick launch",
+  "presets.desc": "Resolution and HDR for the next launch.",
+  "preset.4k-hdr": "4K HDR10",
+  "preset.4k-sdr": "4K SDR",
+  "preset.1440p-hdr": "1440p HDR10",
+  "preset.custom": "Custom",
+  "toast.starting": "Starting the game…",
+  "toast.running": "Game running. The launcher stays idle in the background.",
+  "toast.external": "Game detected (started outside the launcher).",
+  "toast.stopped": "Game stopped.",
+  "toast.exited": "Game exited with code {code}.",
+  "toast.start_failed": "Could not start the game: {error}",
+  "toast.stop_failed": "Could not stop the game: {error}",
+  "toast.fix_failed": "A fix failed: {error}",
+  "toast.fixes_done": {
+    "one": "{count} fix applied.",
+    "other": "{count} fixes applied."
+  }
+}

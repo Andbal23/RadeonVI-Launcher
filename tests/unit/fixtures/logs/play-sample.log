@@ -1,0 +1,13 @@
+==> Launching VODKA Linux+AMD (3840x2160, HDR)
+    Exe:         /home/user/src/engine/vodka.exe
+    Game:        /home/user/Games/TestGame
+    Proton:      /home/user/.local/share/Steam/compatibilitytools.d/GE-Proton11-17
+    Log:         /home/user/.local/state/radeonvi-launcher/logs/play-20261212T100000Z.log
+warning: --hud requested but MangoHud is not installed
+loading 12 shader packages
+Mesa 26.0.1 radv on AMD Radeon RX 7900 XTX (RADV NAVI31)
+60.0 fps, 16.6 ms/frame (2.1 ms preparing: 1.0 ms translating), 12 draws/frame; dropped per frame: 0 without a host pipeline (0 being made)
+58.5 fps, 17.1 ms/frame (2.3 ms preparing: 1.1 ms translating), 4120 draws/frame; dropped per frame: 0 without a host pipeline (0 being made)
+61.5 fps, 16.2 ms/frame (2.0 ms preparing: 0.9 ms translating), 3980 draws/frame; dropped per frame: 0 without a host pipeline (0 being made)
+err: host device: VK_ERROR_DEVICE_LOST after 1834 frames
+tester connected from 192.168.1.20 as tester@example.org

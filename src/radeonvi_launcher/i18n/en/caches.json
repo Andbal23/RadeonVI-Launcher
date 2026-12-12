@@ -1,1 +1,17 @@
-{}
+{
+  "title": "Shader Caches",
+  "area.shaders": "Translated shaders",
+  "area.pipelines": "Pipeline caches",
+  "area.images": "Prepared game images",
+  "area.dstorage": "DirectStorage cache",
+  "area.engine_mesa": "Mesa shader cache (RadeonVI)",
+  "area.engine_vkd3d": "vkd3d-proton cache (RadeonVI)",
+  "area.mesa": "Mesa shader cache (system)",
+  "area.mesa_legacy": "Mesa shader cache (old format)",
+  "reason.fixed": "Kept by the engine",
+  "reason.active_log": "Active (named in the last game log)",
+  "reason.active_newest": "Active (most recently used)",
+  "reason.companion": "Previous driver version, kept for rollback",
+  "error.game_running": "Stop the game before changing caches.",
+  "saves.error.empty": "There are no saves to back up yet."
+}
