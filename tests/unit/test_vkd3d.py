@@ -93,8 +93,6 @@ class DllInspectionTest(unittest.TestCase):
 
 class InstallPinnedTest(unittest.TestCase):
     def test_install_pinned_verifies_hashes_and_lays_out_dirs(self) -> None:
-        from compression import zstd  # Python 3.14+
-
         with temp_home() as home:
             paths = Paths.from_env(home_env(home), home=home)
             d12 = _fake_vkd3d_dll("9.9")
@@ -105,7 +103,15 @@ class InstallPinnedTest(unittest.TestCase):
                     ti = tarfile.TarInfo(name)
                     ti.size = len(body)
                     tar.addfile(ti, io.BytesIO(body))
-            zst_bytes = zstd.compress(tar_buf.getvalue())
+            try:
+                from compression import zstd  # Python 3.14+
+            except ImportError:
+                import subprocess
+                zst_bytes = subprocess.run(
+                    ["zstd", "-q", "-c"], input=tar_buf.getvalue(), capture_output=True, check=True
+                ).stdout
+            else:
+                zst_bytes = zstd.compress(tar_buf.getvalue())
             archive = home / "vkd3d-proton-9.9.tar.zst"
             archive.write_bytes(zst_bytes)
             rel = vkd3d.PinnedRelease(

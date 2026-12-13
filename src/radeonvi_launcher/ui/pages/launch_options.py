@@ -12,7 +12,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QSpinBox, QVBoxLayout, QWidget
 
 from radeonvi_launcher.core import gamescope as gs
-from radeonvi_launcher.core import linuxenv
+from radeonvi_launcher.core import launch, linuxenv
 from radeonvi_launcher.core.services import Services
 from radeonvi_launcher.i18n import tr
 from radeonvi_launcher.ui.widgets.base import button, label, no_wheel
@@ -240,8 +240,8 @@ class LaunchOptionsPage(QWidget):
     def _update_preview(self, opts: gs.GamescopeOptions, mh: dict[str, Any]) -> None:
         caps = self._caps if self._caps.available else gs.GamescopeCaps.assume_modern()
         plan = gs.hud_plan(opts, mh, config_path=self.services.paths.mangohud_conf, caps=caps)
-        preset = str(self.services.config.get("preset", "4k-hdr") or "4k-hdr")
-        inner = ["bash", "scripts/run-linux.sh", f"--{preset.split('-')[0]}" if "-" in preset else "--4k"]
+        preset = str(self.services.config.get("active_preset", "4k-hdr") or "4k-hdr")
+        inner = ["bash", "scripts/run-linux.sh", *launch.preset_flags(preset)]
         if plan.run_linux_hud:
             inner.append("--hud")
         if opts.enabled:

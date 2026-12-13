@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from radeonvi_launcher.core.launch import WIDE_SIZES
 from radeonvi_launcher.core.types import (
     Check,
     CheckGroup,
@@ -296,6 +297,7 @@ PRESETS: Mapping[str, tuple[str, str]] = {
     "4k-sdr": ("4K", "SDR"),
     "1440p-hdr": ("1440p", "HDR10"),
     "custom": ("", ""),
+    **{size: (size, "") for size in WIDE_SIZES},
 }
 DEFAULT_PRESET = "4k-hdr"
 
@@ -334,12 +336,13 @@ def launch_chips(
     env = engine_env or {}
     t = tr or _CHIP_TEXT.__getitem__
     chips: list[str] = []
-    preset = str(_dig(config, "preset", DEFAULT_PRESET) or DEFAULT_PRESET)
+    preset = str(config.get("active_preset") or config.get("preset") or DEFAULT_PRESET)
     res, rng = PRESETS.get(preset, ("", ""))
-    if preset == "custom" or preset not in PRESETS:
-        chips.append(t("play.chip.custom"))
-    else:
-        chips.extend([res, rng])
+    if not res:
+        res = env.get("LARP_RESOLUTION") or t("play.chip.custom")
+    if not rng:
+        rng = {"1": "HDR10", "0": "SDR"}.get(env.get("LARP_HDR", ""), "")
+    chips.extend([res, rng])
     upscaler = _dig(config, "upscaler")
     if isinstance(upscaler, str) and upscaler:
         chips.append(upscaler)

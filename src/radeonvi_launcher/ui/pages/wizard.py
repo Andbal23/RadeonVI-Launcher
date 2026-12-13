@@ -118,7 +118,7 @@ class WizardPage(QWidget):
             ("en", "English"),
             ("hu", "Magyar"),
         ], w0)
-        self.lang_combo.set_value(str(self.services.config.get("language", "auto") or "auto"))
+        self.lang_combo.set_value(str(self.services.config.get("language", "en") or "auto"))
         self.lang_combo.currentIndexChanged.connect(self._on_lang_changed)
         self.lang_row = Row(tr("settings.app.language.title"), tr("settings.app.language.desc"), self.lang_combo, w0)
         w0.add(self.lang_row)

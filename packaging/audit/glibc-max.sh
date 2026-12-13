@@ -16,7 +16,9 @@ checked=0
 while IFS= read -r -d '' f; do
     is_elf "$f" || continue
     checked=$((checked + 1))
-    v="$( { objdump -T "$f" 2>/dev/null || true; } | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -n1)"
+    # Qt plugins can have no direct GLIBC references. An empty result is
+    # valid, but an unreadable ELF must still fail the audit under pipefail.
+    v="$(objdump -T "$f" | sed -nE 's/.*GLIBC_([0-9.]+).*/\1/p' | sort -Vu | tail -n1)"
     [[ -n "$v" ]] || continue
     if version_gt "$v" "$highest"; then highest="$v"; fi
     if version_gt "$v" "$max"; then

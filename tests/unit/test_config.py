@@ -26,7 +26,7 @@ class DefaultsTest(unittest.TestCase):
         with temp_home() as home:
             cfg = make(home)
             self.assertIsInstance(cfg, ConfigService)
-            self.assertEqual(cfg.get("language"), "auto")
+            self.assertEqual(cfg.get("language"), "en")
             self.assertEqual(cfg.get("ui.minimize_on_play"), True)
             self.assertEqual(cfg.get("update.channel"), "stable")
             self.assertEqual(cfg.get("engines.keep"), 2)
@@ -36,6 +36,14 @@ class DefaultsTest(unittest.TestCase):
             self.assertEqual(cfg.get("no.such.key", "x"), "x")
             self.assertFalse(cfg.path.exists())
             self.assertEqual(cfg.snapshot()["schema_version"], cfgmod.SCHEMA_VERSION)
+
+    def test_old_profile_is_migrated_without_overwriting_an_explicit_profile(self) -> None:
+        old = {"schema_version": 1, "preset": "4k-sdr", "language": "hu"}
+        migrated, _ = cfgmod.migrate(old)
+        self.assertEqual(migrated["active_preset"], "4k-sdr")
+        self.assertEqual(migrated["language"], "hu")
+        migrated, _ = cfgmod.migrate(dict(old, active_preset="3440x1440"))
+        self.assertEqual(migrated["active_preset"], "3440x1440")
 
     def test_mapping_get_merges_defaults(self) -> None:
         with temp_home() as home:
@@ -125,7 +133,7 @@ class LoadTest(unittest.TestCase):
             aside = [p.name for p in path.parent.iterdir()]
             self.assertEqual(len(aside), 1)
             self.assertTrue(aside[0].startswith("launcher.json.corrupt-"))
-            self.assertEqual(cfg.get("language"), "auto")
+            self.assertEqual(cfg.get("language"), "en")
 
     def test_non_object_is_corrupt(self) -> None:
         with temp_home() as home:
@@ -159,7 +167,7 @@ class LoadTest(unittest.TestCase):
         with temp_home() as home:
             self._write(home, json.dumps({"schema_version": 1, "language": "xx", "ui": {"backdrop": "no"}}))
             cfg = make(home)
-            self.assertEqual(cfg.get("language"), "auto")
+            self.assertEqual(cfg.get("language"), "en")
             self.assertTrue(cfg.get("ui.backdrop"))
             self.assertTrue(cfg.dirty)
 

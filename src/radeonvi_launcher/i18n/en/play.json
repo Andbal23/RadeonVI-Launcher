@@ -27,13 +27,13 @@
   "chip.custom": "Custom",
   "chip.overlay": "FPS overlay",
   "hero.eyebrow": "Linux · AMD RADV",
-  "hero.first_launch": "First launch compiles shaders and pipelines (5–30 min). This is a one-time cost.",
+  "hero.first_launch": "The first launch prepares shaders. You can follow the progress in Console.",
   "action.add_to_steam": "Add to Steam",
-  "action.open_saves": "Open saves folder",
+  "action.open_saves": "Open saves",
   "action.backup_saves": "Back up saves",
-  "action.run_benchmark": "Run benchmark",
+  "action.run_benchmark": "Benchmark",
   "last.title": "Last session",
-  "last.none": "No sessions yet. Press PLAY to start your first one.",
+  "last.none": "Session time and average FPS will appear here after you play.",
   "last.started": "Started",
   "last.duration": "Duration",
   "last.exit": "Exit",
@@ -50,7 +50,7 @@
   "preset.4k-hdr": "4K HDR10",
   "preset.4k-sdr": "4K SDR",
   "preset.1440p-hdr": "1440p HDR10",
-  "preset.custom": "Custom",
+  "preset.custom": "Custom · use saved settings",
   "toast.starting": "Starting the game…",
   "toast.running": "Game running. The launcher stays idle in the background.",
   "toast.external": "Game detected (started outside the launcher).",
@@ -62,5 +62,12 @@
   "toast.fixes_done": {
     "one": "{count} fix applied.",
     "other": "{count} fixes applied."
-  }
+  },
+  "output": "Display",
+  "tools": "Tools",
+  "review": "Review setup",
+  "refresh": "Check again",
+  "profile": "Launch profile",
+  "graphics": "Graphics",
+  "setup": "System checks"
 }

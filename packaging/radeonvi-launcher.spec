@@ -16,7 +16,6 @@ import os
 import re
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
 
 REPO = Path(SPECPATH).resolve().parent  # noqa: F821 - injected by PyInstaller
 SRC = REPO / "src"
@@ -94,7 +93,12 @@ def prune(toc):
     return [entry for entry in toc if keep_entry(entry[0])]
 
 
-hiddenimports = collect_submodules("radeonvi_launcher")
+# Services and pages are selected by module name at runtime. Collect from
+# the source tree before PyInstaller's Analysis sets up its search path.
+hiddenimports = [
+    ".".join(path.relative_to(SRC).with_suffix("").parts)
+    for path in sorted(PKG.rglob("*.py")) if path.name != "__init__.py"
+]
 hiddenimports += ["PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "PySide6.QtSvg"]
 
 datas = []
@@ -114,8 +118,11 @@ a = Analysis(  # noqa: F821
     runtime_hooks=[],
     excludes=EXCLUDES,
     noarchive=False,
-    optimize=1,
+    optimize=0,
 )
+# PyInstaller's generic Qt hook imports QtCore even for --play and --check.
+# This Linux-only bundle locates Qt plugins in pyi_entry without loading Qt.
+a.scripts = [entry for entry in a.scripts if entry[0] != "pyi_rth_pyside6"]
 a.binaries = prune(a.binaries)
 a.datas = prune(a.datas)
 

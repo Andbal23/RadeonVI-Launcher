@@ -27,13 +27,13 @@
   "chip.custom": "Egyéni",
   "chip.overlay": "FPS overlay",
   "hero.eyebrow": "Linux · AMD RADV",
-  "hero.first_launch": "Az első indítás lefordítja a shadereket és pipeline-okat (5–30 perc). Ez csak egyszer történik meg.",
-  "action.add_to_steam": "Hozzáadás a Steamhez",
-  "action.open_saves": "Mentések mappája",
-  "action.backup_saves": "Mentések biztonsági mentése",
-  "action.run_benchmark": "Benchmark futtatása",
+  "hero.first_launch": "Első indításkor a motor előkészíti az árnyalókat. A folyamat a konzolon követhető.",
+  "action.add_to_steam": "Steamhez adás",
+  "action.open_saves": "Mentések",
+  "action.backup_saves": "Mentések másolása",
+  "action.run_benchmark": "Benchmark",
   "last.title": "Előző játékmenet",
-  "last.none": "Még nem volt játékmenet. Nyomd meg a JÁTÉK gombot az elsőhöz.",
+  "last.none": "Itt láthatod majd a játékidőt és az átlagos FPS-t.",
   "last.started": "Kezdés",
   "last.duration": "Időtartam",
   "last.exit": "Kilépés",
@@ -50,7 +50,7 @@
   "preset.4k-hdr": "4K HDR10",
   "preset.4k-sdr": "4K SDR",
   "preset.1440p-hdr": "1440p HDR10",
-  "preset.custom": "Egyéni",
+  "preset.custom": "Egyéni · mentett beállítások",
   "toast.starting": "A játék indul…",
   "toast.running": "A játék fut. A launcher a háttérben pihen.",
   "toast.external": "Futó játék észlelve (a launcheren kívül indult).",
@@ -62,5 +62,12 @@
   "toast.fixes_done": {
     "one": "{count} javítás alkalmazva.",
     "other": "{count} javítás alkalmazva."
-  }
+  },
+  "output": "Kijelző",
+  "tools": "Eszközök",
+  "review": "Beállítás ellenőrzése",
+  "refresh": "Újraellenőrzés",
+  "profile": "Indítási profil",
+  "graphics": "Grafika",
+  "setup": "Rendszerellenőrzés"
 }

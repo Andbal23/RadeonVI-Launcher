@@ -131,6 +131,7 @@ class ReadinessChecksTest(unittest.TestCase):
             with (
                 patch.object(rtmod, "verify", return_value=rtmod.RuntimeStatus(paths.runtime_dir, True)),
                 patch.object(readiness, "free_bytes", return_value=50 * 1024**3),
+                patch.object(readiness.hwmod, "ntsync_state", return_value=(True, True)),
             ):
                 results = mgr.run(ctx=ctx)
             self.assertEqual(len(results), len(mgr.checks()))

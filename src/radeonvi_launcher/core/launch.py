@@ -36,6 +36,9 @@ from radeonvi_launcher.core.types import EngineInfo, LaunchSpec
 if TYPE_CHECKING:
     from radeonvi_launcher.core.services import Services
 
+# Wide presets inherit the user's HDR preference and set only the output.
+WIDE_SIZES = ("2560x1080", "3440x1440", "3840x1600", "5120x2160", "3840x1080", "5120x1440")
+
 #: Quick launch presets (spec 4.1) -> run-linux.sh flags. ``custom`` passes no
 #: resolution/HDR flags, so linux.env (LARP_RESOLUTION, LARP_HDR) decides.
 PRESETS: Mapping[str, tuple[str, ...]] = MappingProxyType(
@@ -44,6 +47,7 @@ PRESETS: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "4k-sdr": ("--4k", "--sdr"),
         "1440p-hdr": ("--1440p", "--hdr"),
         "custom": (),
+        **{size: ("--resolution", size) for size in WIDE_SIZES},
     }
 )
 DEFAULT_PRESET = "4k-hdr"

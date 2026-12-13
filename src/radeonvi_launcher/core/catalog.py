@@ -39,6 +39,7 @@ from types import MappingProxyType
 from typing import Any
 
 from radeonvi_launcher.core import linuxenv, settings_ini
+from radeonvi_launcher.core.launch import WIDE_SIZES
 from radeonvi_launcher.core.types import HardwareInfo
 
 AMD, NVIDIA, INTEL = "amd", "nvidia", "intel"
@@ -258,6 +259,7 @@ _RESOLUTIONS = (
     "1664x936",
     "1280x800",
     "1280x720",
+    *WIDE_SIZES,
 )
 
 _UPSCALER_ON = Cond("value", "ini.upscaler", ("off",), negate=True)
@@ -431,7 +433,7 @@ _UNTESTED_SPEC: tuple[tuple[str, Any, str], ...] = (
     ("local_shadow_quality", _Q, "reset"),
     ("mirror_quality", _Q, "reset"),
     ("particle_quality", _Q, "now"),
-    ("reflection_quality", _Q, "reset"),
+    ("reflection_quality", _Q, "start"),
     ("subsurface_scatter_quality", _Q, "reset"),
     ("tessellation", _Q, "now"),
     ("texture_quality", _Q, "now"),
@@ -532,7 +534,7 @@ _ENV_ITEMS: tuple[Item, ...] = (
     # Display & HDR
     _env("LARP_RESOLUTION", Tab.DISPLAY, "output", Control.CHOICE, choices=_lit(*_RESOLUTIONS),
          default=None, default_label_key="settings.default.preset", when=When.START, order=10,
-         keywords=("4k", "1440p", "size")),
+         keywords=("4k", "1440p", "size", "ultrawide", "21:9", "32:9")),
     _env("WAYLANDDRV_PRIMARY_MONITOR", Tab.DISPLAY, "output", Control.TEXT, default=None,
          default_label_key="settings.default.auto", when=When.START, order=20, visible_if=(_HDR_ON,),
          keywords=("monitor", "display", "screen")),
@@ -556,6 +558,8 @@ _ENV_ITEMS: tuple[Item, ...] = (
          default="off", when=When.START, order=21, keywords=("texture", "sharpness", "lod")),
     _toggle_env("LARP_HEAP_DIRECT", Tab.PERFORMANCE, "gpu", "1", when=When.START, experimental=True,
                 enabled_if=(_REBAR,), order=22, keywords=("rebar", "sam", "gpu upload")),
+    _toggle_env("LARP_OBJECT_DIRECT", Tab.PERFORMANCE, "gpu", "0", when=When.START, experimental=True,
+                enabled_if=(_REBAR,), order=25, keywords=("rebar", "sam", "buffer uploads")),
     _env("LARP_STREAM_THIN", Tab.PERFORMANCE, "memory", Control.CHOICE,
          choices=(_c("off", "settings.choice.off"), _c("pool", "settings.choice.thin.pool"),
                   _c("on", "settings.choice.on")),
@@ -587,7 +591,7 @@ _ENV_ITEMS: tuple[Item, ...] = (
 # ------------------------------------------------------------------- app
 _APP_ITEMS: tuple[Item, ...] = (
     _app("language", "general", Control.CHOICE,
-         choices=(_c("auto", "settings.choice.lang.auto"), _c("en"), _c("hu")), default="auto", order=10),
+         choices=(_c("auto", "settings.choice.lang.auto"), _c("en"), _c("hu")), default="en", order=10),
     _app("ui.reduce_motion", "general", Control.TOGGLE, default=False, on_value=True, off_value=False, order=20),
     _app("ui.backdrop", "general", Control.TOGGLE, default=True, on_value=True, off_value=False, order=21),
     _app("ui.minimize_on_play", "general", Control.TOGGLE, default=True, on_value=True, off_value=False,
@@ -864,6 +868,8 @@ GRAPHICS_PRESETS: Mapping[str, Mapping[str, str]] = MappingProxyType(
             {
                 "ini.upscaler": "fsr",
                 "ini.upscaler_mode": "performance",
+                "ini.upscaler_sharpening": "0.2",
+                "env.LARP_MIP_BIAS": "off",
                 "ini.draw_scale": "80%",
                 "ini.crowd_density": "75%",
                 "ini.traffic_density": "75%",
@@ -873,6 +879,8 @@ GRAPHICS_PRESETS: Mapping[str, Mapping[str, str]] = MappingProxyType(
             {
                 "ini.upscaler": "fsr",
                 "ini.upscaler_mode": "balanced",
+                "ini.upscaler_sharpening": "0.2",
+                "env.LARP_MIP_BIAS": "off",
                 "ini.draw_scale": "100%",
                 "ini.crowd_density": "100%",
                 "ini.traffic_density": "100%",
@@ -882,6 +890,8 @@ GRAPHICS_PRESETS: Mapping[str, Mapping[str, str]] = MappingProxyType(
             {
                 "ini.upscaler": "fsr",
                 "ini.upscaler_mode": "quality",
+                "ini.upscaler_sharpening": "0.2",
+                "env.LARP_MIP_BIAS": "auto-soft",
                 "ini.draw_scale": "100%",
                 "ini.crowd_density": "100%",
                 "ini.traffic_density": "100%",
@@ -932,10 +942,12 @@ def portwatch_check(effective: Callable[[str], Any], *, launch_preset: str | Non
     issues = []
     for item_id, expected in PORTWATCH_RULES.items():
         actual = effective(item_id)
-        if item_id == "env.LARP_RESOLUTION" and actual is None:
-            if launch_preset and launch_preset.startswith("1440p"):
+        if item_id == "env.LARP_RESOLUTION":
+            if launch_preset in WIDE_SIZES:
+                actual = launch_preset
+            elif launch_preset and launch_preset.startswith("1440p"):
                 actual = "2560x1440"
-            elif launch_preset is None or launch_preset.startswith("4k") or launch_preset == "custom":
+            elif (launch_preset or "").startswith("4k") or (launch_preset is None and actual is None):
                 actual = "3840x2160"
         if actual != expected:
             issues.append(
@@ -1344,6 +1356,10 @@ class SettingsDraft:
                 backup_path=self.paths.linux_env_backup,
                 assert_writable=self.paths.assert_writable,
             )
+
+        # Explicit display edits must not be overridden by an older quick preset.
+        if "LARP_RESOLUTION" in env_changes or "LARP_HDR" in env_changes:
+            app_changes["active_preset"] = "custom"
 
         if app_changes:
             for key, value in app_changes.items():

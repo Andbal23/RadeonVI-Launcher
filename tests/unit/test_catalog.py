@@ -47,6 +47,18 @@ class CatalogParityTest(unittest.TestCase):
 
 
 class SettingsDraftTest(unittest.TestCase):
+    def test_display_edit_replaces_a_quick_profile(self) -> None:
+        with temp_home() as home:
+            paths = Paths.from_env(home_env(home), home=home)
+            cfg = FakeConfig(paths.launcher_json)
+            cfg.set("active_preset", "4k-hdr")
+            draft = catalog.SettingsDraft(paths=paths, config=cfg, ini_writable=False)
+            draft.set("env.LARP_RESOLUTION", "5120x1440")
+            self.assertTrue(draft.save().env_written)
+            self.assertEqual(cfg.get("active_preset"), "custom")
+            self.assertEqual(draft.saved("env.LARP_RESOLUTION"), "5120x1440")
+            self.assertTrue(any(i.item_id == "env.LARP_RESOLUTION" for i in draft.portwatch_issues("3440x1440")))
+
     def test_draft_edit_save_discard_and_portwatch(self) -> None:
         with temp_home() as home:
             paths = Paths.from_env(home_env(home), home=home)

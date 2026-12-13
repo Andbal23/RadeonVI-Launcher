@@ -92,7 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     play = p.add_argument_group("--play options")
     play.add_argument("--dry-run", action="store_true", help="print argv, env diff and log path; do not launch")
-    play.add_argument("--preset", metavar="4k-hdr|4k-sdr|1440p-hdr|custom")
+    play.add_argument("--preset", metavar="4k-hdr|4k-sdr|1440p-hdr|custom|WxH")
     hdr = play.add_mutually_exclusive_group()
     hdr.add_argument("--hdr", dest="hdr", action="store_const", const=True, default=None)
     hdr.add_argument("--sdr", dest="hdr", action="store_const", const=False)

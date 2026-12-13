@@ -12,7 +12,6 @@ Terminal=false
 Categories=Game;
 Keywords=GTA;RadeonVI;AMD;Proton;
 StartupWMClass=radeonvi-launcher
-SingleMainWindow=true
 Actions=Play;Report;
 X-AppImage-Name=RadeonVI Launcher
 

@@ -37,6 +37,18 @@ class LaunchTest(unittest.TestCase):
             self.assertIn("LARP_MIP_BIAS", txt)
             self.assertIn("env:", txt)
 
+    def test_wide_output_preserves_hdr_preference(self) -> None:
+        with temp_home() as home:
+            tree = make_tree(home)
+            svc = fake_services(tree, engine_env={"LARP_HDR": "0"})
+            for size in launch.WIDE_SIZES:
+                spec = launch.build_spec(svc, launch.LaunchOptions(preset=size), base_env=clean_env(tree))
+                index = spec.argv.index("--resolution")
+                self.assertEqual(spec.argv[index + 1], size)
+                self.assertNotIn("--4k", spec.argv)
+                self.assertNotIn("--hdr", spec.argv)
+                self.assertNotIn("--sdr", spec.argv)
+
     def test_invalid_preset_and_missing_game_raise(self) -> None:
         with temp_home() as home:
             tree = make_tree(home)

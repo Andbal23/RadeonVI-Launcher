@@ -85,6 +85,7 @@ class LaunchDock(QFrame):
         self.dot.set_status(level)
         self.status_title.setText(title)
         self.status_link.setText(link)
+        self.readiness.setMinimumWidth(self.readiness.layout().sizeHint().width() + 16)
 
     def set_chips(self, chips: Sequence[str]) -> None:
         self.chips.set_items(chips)

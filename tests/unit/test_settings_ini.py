@@ -172,7 +172,7 @@ class SaveTest(unittest.TestCase):
                 paths, {"vignette": "off", "taa": "0"}, catalog.section_for, game_running=False, enabled=True, now=NOW
             )
             bak = paths.saves_dir / "settings.ini.bak-20261212T101500Z"
-            self.assertEqual(bak.read_text(encoding="utf-8", newline=""), original)
+            self.assertEqual(bak.read_bytes().decode("utf-8"), original)
             text = paths.settings_ini.read_bytes().decode("utf-8")
             self.assertEqual(text, "﻿; mine\r\n[picture]\r\nvignette = off\r\ntaa = 0\r\n")
 

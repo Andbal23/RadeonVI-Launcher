@@ -287,7 +287,7 @@ class MainWindow(QMainWindow):
                 self.restoreGeometry(QByteArray(base64.b64decode(geo)))
             except (ValueError, TypeError):
                 pass
-        lang = self._cfg("language", "auto")
+        lang = self._cfg("language", "en")
         self.rail.set_language(str(lang or "auto"))
         page = start_page or self._cfg("ui.last_page") or DEFAULT_PAGE
         if page not in {p.id for p in PAGES}:
@@ -375,7 +375,7 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self._containers[page_id])
         self._current = page_id
         self.rail.set_active(page_id if spec.group != "hidden" else "setup")
-        self.backdrop.set_mode("hero" if page_id == "play" else "dim", animate=animate)
+        self.backdrop.set_mode("hero" if page_id == "play" and self.backdrop.has_key_art() else "dim", animate=animate)
         new = self._pages[page_id]
         hook = getattr(new, "on_shown", None)
         if callable(hook):
@@ -684,7 +684,7 @@ class MainWindow(QMainWindow):
         if self._state is not ProcessState.IDLE:
             return
         services = self.services
-        preset = self._cfg("preset") or None
+        preset = self._cfg("active_preset") or None
         self._set_state(ProcessState.STARTING)
         self.toast(tr("play.toast.starting"), "info", timeout_ms=2500)
 

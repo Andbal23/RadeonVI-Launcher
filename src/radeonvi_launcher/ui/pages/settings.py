@@ -379,7 +379,7 @@ class SettingsPage(QWidget):
 
             # Graphics preset & PortWatch summary
             self.preset_seg.set_current_id(self.draft.preset(), animate=False)
-            issues = self.draft.portwatch_issues(str(self.services.config.get("preset", "4k-hdr") or "4k-hdr"))
+            issues = self.draft.portwatch_issues(str(self.services.config.get("active_preset", "4k-hdr") or "4k-hdr"))
             if issues:
                 self.pw_label.setText(tr(issues[0].message_key))
                 self.btn_pw_apply.setVisible(True)
@@ -502,8 +502,8 @@ class SettingsPage(QWidget):
         except Exception as exc:  # noqa: BLE001
             self._toast(tr("settings.save.error", error=str(exc)), "err")
             return
-        if res.app_written:
-            lang = str(self.services.config.get("language", "auto") or "auto")
+        if "app.language" in res.saved:
+            lang = str(self.services.config.get("language", "en") or "auto")
             if self.shell is not None:
                 self.shell.set_language(lang)
         if res.blocked:

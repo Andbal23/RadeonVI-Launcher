@@ -73,6 +73,24 @@ def test_mainwindow_navigates_all_pages_no_stubs(qapp: QApplication, tmp_path: P
         _pump()
 
 
+def test_wide_profile_updates_play_and_dock(qapp: QApplication, tmp_path: Path) -> None:
+    svc = _fake_services(tmp_path)
+    win = MainWindow(svc, start_page="play")
+    try:
+        page = win.page_widget("play")
+        assert page.profile.set_value("5120x1440")
+        page.profile.activated.emit(page.profile.currentIndex())
+        _pump()
+        assert svc.config.get("active_preset") == "5120x1440"
+        assert page.output.text() == "5120 × 1440"
+        assert "32:9" in page.graphics.text()
+        assert "5120x1440" in win.dock.chips.items()
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()
+
+
 def test_play_state_machine_and_external_process(qapp: QApplication, tmp_path: Path) -> None:
     svc = _fake_services(tmp_path)
     # Mark all checks ready so PlayVisual becomes PLAY

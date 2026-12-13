@@ -175,7 +175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     services = Services.create(paths, allow_fakes=True)
-    lang_pref = args.lang or str(services.config.get("language", "auto") or "auto")
+    lang_pref = args.lang or str(services.config.get("language", "en") or "auto")
     i18n.set_language(lang_pref)
 
     win = MainWindow(services, start_page=args.page)

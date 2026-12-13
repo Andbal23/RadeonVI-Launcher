@@ -14,7 +14,7 @@ The file is ``$XDG_CONFIG_HOME/radeonvi-launcher/launcher.json``. Schema v1
     paths.engine.source_dir str | null        (source mode checkout)
     paths.proton_dir / vkd3d_dir / runtime_dir   str | null
     engines.keep            int  (installed engine versions to keep, 2)
-    active_preset           "4k-hdr" | "4k-sdr" | "1440p-hdr" | "custom"
+    active_preset           key in core.launch.PRESETS, including wide output sizes
     gamescope.*             see core.gamescope.DEFAULTS
     mangohud.*              see core.gamescope.MANGOHUD_DEFAULTS
     ui.geometry             str | null (Qt saveGeometry, base64)
@@ -51,14 +51,14 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from radeonvi_launcher.core import linuxenv
+from radeonvi_launcher.core import launch, linuxenv
 from radeonvi_launcher.paths import LINUX_ENV_NAME, Paths, utc_stamp
 
 log = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 
-PRESETS: tuple[str, ...] = ("4k-hdr", "4k-sdr", "1440p-hdr", "custom")
+PRESETS = tuple(launch.PRESETS)
 LANG_CHOICES: tuple[str, ...] = ("auto", "en", "hu")
 ENGINE_MODES: tuple[str, ...] = ("release", "source", "none")
 CHANNELS: tuple[str, ...] = ("stable", "beta")
@@ -74,7 +74,7 @@ def _gamescope_defaults() -> dict[str, Any]:
 def _base_defaults() -> dict[str, Any]:
     data: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
-        "language": "auto",
+        "language": "en",
         "paths": {
             "game_dir": None,
             "engine": {"mode": "none", "tag": None, "previous_tag": None, "source_dir": None},
@@ -251,6 +251,8 @@ def migrate(data: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
         out = step(out)
         version += 1
         out["schema_version"] = version
+    if version == SCHEMA_VERSION and out.get("preset") in PRESETS and "active_preset" not in out:
+        out["active_preset"] = out.pop("preset")
     return out, start
 
 
