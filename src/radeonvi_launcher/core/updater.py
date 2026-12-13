@@ -69,7 +69,7 @@ PART_NAME = ".RadeonVI-Launcher.part"
 PREVIOUS_SUFFIX = ".previous"
 #: Embedded by appimagetool ``-u`` for AppImageUpdate / Gear Lever delta updates.
 UPDATE_INFORMATION = (
-    "gh-releases-zsync|Andbal23|RadeonVI|latest|RadeonVI-Launcher-x86_64.AppImage.zsync"
+    "gh-releases-zsync|Andbal23|RadeonVI-Launcher|latest|RadeonVI-Launcher-x86_64.AppImage.zsync"
 )
 #: Upper bound for the downloaded AppImage (budget is 70 MB; leave headroom).
 MAX_APPIMAGE_BYTES = 256 * 1024 * 1024
