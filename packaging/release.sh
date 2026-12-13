@@ -14,7 +14,7 @@
 # without building, tagging, pushing or calling gh.
 set -euo pipefail
 
-REPO_SLUG="Andbal23/RadeonVI-Launcher"
+REPO_SLUG="Andbal23/RadeonVI"
 APP="RadeonVI-Launcher-x86_64.AppImage"
 repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 out="$repo/out"

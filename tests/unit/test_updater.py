@@ -286,7 +286,7 @@ class ApplyTest(UpdaterTestBase):
     def test_update_information(self) -> None:
         self.assertEqual(
             upd.UPDATE_INFORMATION,
-            "gh-releases-zsync|Andbal23|RadeonVI-Launcher|latest|RadeonVI-Launcher-x86_64.AppImage.zsync",
+            "gh-releases-zsync|Andbal23|RadeonVI|latest|RadeonVI-Launcher-x86_64.AppImage.zsync",
         )
 
 

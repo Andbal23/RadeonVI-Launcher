@@ -16,7 +16,7 @@ APP_SLUG = "radeonvi-launcher"
 #: Reverse-DNS id used for the .desktop file, metainfo and Qt desktopFileName.
 APP_ID = "io.github.andbal23.RadeonVILauncher"
 #: GitHub coordinates.
-LAUNCHER_REPO = "Andbal23/RadeonVI-Launcher"
+LAUNCHER_REPO = "Andbal23/RadeonVI"
 ENGINE_REPO = "Andbal23/RadeonVI"
 #: Public PortWatch lab (not the MiniXS playability portal).
 PORTWATCH_LAB_URL = "https://portwatch-vi.xyz/lab/"

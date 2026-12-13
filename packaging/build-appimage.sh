@@ -26,7 +26,7 @@ no_cache=()
 skip_selftest="${RVL_SKIP_SELFTEST:-0}"
 image="radeonvi-launcher-build:22.04"
 app="RadeonVI-Launcher-x86_64.AppImage"
-update_info="gh-releases-zsync|Andbal23|RadeonVI-Launcher|latest|RadeonVI-Launcher-x86_64.AppImage.zsync"
+update_info="gh-releases-zsync|Andbal23|RadeonVI|latest|RadeonVI-Launcher-x86_64.AppImage.zsync"
 size_budget_mb=70
 
 usage() { sed -n '5,18p' "$0" | sed 's/^# \{0,1\}//'; }
