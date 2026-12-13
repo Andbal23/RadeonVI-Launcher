@@ -1,10 +1,9 @@
 # RadeonVI Launcher
 
-Desktop launcher for the [RadeonVI](https://github.com/Andbal23/RadeonVI)
-engine on Linux with AMD GPUs (RADV). It checks readiness, keeps the engine,
-Proton and vkd3d-proton set up, edits settings in plain English, runs
-PortWatch benchmarks, and starts and stops the game. It ships as a single
-AppImage.
+RadeonVI Launcher is a Linux desktop app for the [RadeonVI](https://github.com/Andbal23/RadeonVI)
+compatibility layer on AMD Radeon GPUs. It checks system requirements, manages
+engine and Proton versions, configures graphics and runs PortWatch benchmarks.
+The launcher ships as a single x86-64 AppImage.
 
 ## Install
 
