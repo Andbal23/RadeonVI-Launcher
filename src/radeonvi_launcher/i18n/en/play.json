@@ -67,7 +67,8 @@
   "tools": "Tools",
   "review": "Review setup",
   "refresh": "Check again",
-  "profile": "Launch profile",
+  "profile": "Display profile",
+  "sharpening": "Sharpening {value}",
   "graphics": "Graphics",
   "setup": "System checks"
 }

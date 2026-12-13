@@ -58,6 +58,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.6" date="2026-12-13">
+      <description>
+        <p>Restore saved custom graphics, show the active quality preset on Play and support F10 upscaler changes with RadeonVI 0.7.4.</p>
+      </description>
+    </release>
     <release version="0.1.5" date="2026-12-13">
       <description>
         <p>Fix engine updates after a launcher restart by keeping old AppImage libraries out of system tools such as zstd.</p>

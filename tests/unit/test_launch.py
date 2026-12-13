@@ -37,6 +37,22 @@ class LaunchTest(unittest.TestCase):
             self.assertIn("LARP_MIP_BIAS", txt)
             self.assertIn("env:", txt)
 
+    def test_only_managed_scales_are_live_in_f10(self) -> None:
+        from radeonvi_launcher.core.linuxenv import LinuxEnvDocument
+        with temp_home() as home:
+            tree = make_tree(home)
+            svc = fake_services(tree)
+            doc = LinuxEnvDocument()
+            doc.set_managed({"LARP_UPSCALER_SCALE": "0.6667"})
+            svc.paths.linux_env.parent.mkdir(exist_ok=True, parents=True)
+            svc.paths.linux_env.write_text(doc.text())
+            spec = launch.build_spec(svc, base_env=clean_env(tree))
+            self.assertEqual(spec.env["RADEONVI_UPSCALER_SCALE"], "0.6667")
+            doc.set_overrides({"LARP_UPSCALER_SCALE": "0.58"})
+            svc.paths.linux_env.write_text(doc.text())
+            spec = launch.build_spec(svc, base_env=clean_env(tree))
+            self.assertNotIn("RADEONVI_UPSCALER_SCALE", spec.env)
+
     def test_wide_output_preserves_hdr_preference(self) -> None:
         with temp_home() as home:
             tree = make_tree(home)

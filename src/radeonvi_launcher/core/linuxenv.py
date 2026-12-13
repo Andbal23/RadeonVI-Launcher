@@ -631,6 +631,12 @@ class LinuxEnvDocument:
             else:
                 validate_value(k, v)
                 current[k] = v
+        # Older installs appended this seed after the managed block. Keep
+        # the line as a fallback, but put explicit selections after it.
+        m = self._find(MANAGED_BEGIN, MANAGED_END)
+        if ("LARP_MIP_BIAS" in changes and m and
+                self._lines[m[1] + 1:] == ["export LARP_MIP_BIAS=auto-soft"]):
+            self._lines.insert(m[0], self._lines.pop())
         self._replace_blocks(current, self.overrides())
 
     def set_overrides(self, values: Mapping[str, str]) -> None:

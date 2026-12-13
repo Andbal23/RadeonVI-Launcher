@@ -34,9 +34,13 @@ With RadeonVI 0.7.3 or later, **Settings → Performance → Anisotropic filteri
 sets the minimum filtering level for eligible textures. Try 8× and compare the
 frame times in the same scene. Off keeps the original values.
 
-Quality selects FSR Quality, 0.2 sharpening and a soft texture mip bias.
+Quality selects FSR Quality, 0.4 sharpening and a soft texture mip bias.
 Use Performance to reduce render scale, draw distance and traffic density.
 Direct buffer writes are experimental and require Resizable BAR.
+Save a custom graphics configuration before switching profiles. Custom restores the last saved values for the settings controlled by the presets. Play lists display and graphics separately.
+
+With RadeonVI 0.7.4 or newer, open F10 → Picture → Upscaler mode while playing, press Enter, choose a mode with Left/Right and confirm. A render reset may briefly interrupt the image. A saved launcher scale sets the starting mode again on the next launch. Explicit external overrides remain locked.
+
 The engine packaging patch includes the Linux runtime scripts and resolution list.
 
 ## Development

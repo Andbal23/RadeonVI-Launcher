@@ -135,6 +135,9 @@ class SettingsPage(QWidget):
         self._on_process_state(shell.process_state())
 
     def on_shown(self) -> None:
+        if not self.draft.dirty:
+            self.draft.engine_env = self._engine_root_env()
+            self.draft.reload()
         self._update_fsr_last_run()
         self._sync_controls()
 
@@ -151,6 +154,7 @@ class SettingsPage(QWidget):
         )
         if ok:
             self.save_changes()
+            return not self.draft.dirty
         else:
             self.discard_changes()
         return True
@@ -429,9 +433,11 @@ class SettingsPage(QWidget):
         self._rebuild_rows()
 
     def _on_preset_clicked(self, preset_id: str) -> None:
-        if self._suppress or preset_id == catalog.CUSTOM_PRESET:
+        if self._suppress:
             return
-        self.draft.apply_preset(preset_id)
+        errors = self.draft.apply_preset(preset_id)
+        if errors:
+            self._toast(tr(errors[0][1]), "warn")
         self._sync_controls()
 
     def _apply_portwatch(self) -> None:

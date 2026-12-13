@@ -20,10 +20,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from radeonvi_launcher.core.catalog import INI_ITEMS
+from radeonvi_launcher.core.catalog import INI_ITEMS, SettingsDraft
 from radeonvi_launcher.core.launch import WIDE_SIZES
 from radeonvi_launcher.core.services import Services
-from radeonvi_launcher.core.settings_ini import SettingsIni
 from radeonvi_launcher.core.types import EngineInfo, EngineMode, ProcessState
 from radeonvi_launcher.i18n import tr
 from radeonvi_launcher.ui import theme
@@ -309,22 +308,17 @@ class PlayPage(QWidget):
         if not size:
             size = preset if preset in WIDE_SIZES else env.get("LARP_RESOLUTION")
         self.output.setText(size.replace("x", " × ") if size else tr("settings.default.auto"))
-        try:
-            ini = SettingsIni.load(self.services.paths.settings_ini).values()
-        except OSError:
-            ini = {}
-        scaler = env.get("LARP_UPSCALER") or ini.get("upscaler")
-        mode = ini.get("upscaler_mode", "")
-        cap = env.get("LARP_FRAME_RATE") or ini.get("frame_rate")
-        fg = env.get("LARP_FRAME_GENERATION") or ini.get("frame_generation")
-        items = launch_chips(cfg, env, tr)[1:]
+        draft = SettingsDraft(paths=self.services.paths, config=self.services.config, engine_env=env)
+        scaler = draft.effective("ini.upscaler")
+        mode = draft.effective("ini.upscaler_mode")
+        cap = draft.effective("ini.frame_rate")
+        fg = draft.effective("ini.frame_generation")
+        items = [tr("play.graphics") + " · " + tr("settings.preset." + draft.preset())]
+        items.extend(launch_chips(cfg, env, tr)[1:])
         if size in WIDE_SIZES:
             items.insert(0, "32:9" if size in ("3840x1080", "5120x1440") else "Ultrawide")
         if scaler and scaler != "off":
             scales = INI_ITEMS["upscaler_mode"].env_values
-            raw_scale = env.get("LARP_UPSCALER_SCALE")
-            if raw_scale:
-                mode = next((name for name, value in scales.items() if value == raw_scale), raw_scale)
             items.append(f"{scaler.upper()} {mode.title()}".strip())
             if scaler == "fsr" and mode in scales and size and size.lower().count("x") == 1:
                 parts = size.lower().split("x")
@@ -332,6 +326,12 @@ class PlayPage(QWidget):
                     scale = float(scales[mode])
                     dims = [min(int(n * scale / 16 + 0.5), n // 16) * 16 for n in map(int, parts)]
                     items.append(f"{dims[0]} × {dims[1]}")
+            sharp = draft.effective("ini.upscaler_sharpening")
+            if sharp is not None:
+                items.append(tr("play.sharpening", value=sharp))
+        af = draft.effective("env.LARP_ANISO_MIN")
+        if af and af != "off":
+            items.append(f"AF {af}×")
         if cap:
             items.append(f"{cap} FPS")
         if fg and fg != "off":

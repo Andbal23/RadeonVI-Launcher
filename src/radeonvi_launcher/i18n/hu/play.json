@@ -67,7 +67,8 @@
   "tools": "Eszközök",
   "review": "Beállítás ellenőrzése",
   "refresh": "Újraellenőrzés",
-  "profile": "Indítási profil",
+  "profile": "Kijelzőprofil",
+  "sharpening": "Élesítés {value}",
   "graphics": "Grafika",
   "setup": "Rendszerellenőrzés"
 }

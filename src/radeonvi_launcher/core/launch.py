@@ -9,7 +9,7 @@ the engine stays the single source of truth for Wine/vkd3d/RADV setup::
 
 The launcher only exports what it resolved itself (spec 9): ``GAME_DIR``,
 ``PROTON_DIR``, ``VODKA_EXE`` and, when configured, ``VKD3D_DLL_DIR``,
-``VODKA_RUNTIME_DIR`` and ``MANGOHUD_CONFIGFILE``. Everything else comes from
+``VODKA_RUNTIME_DIR`` and ``MANGOHUD_CONFIGFILE``. Managed scales also receive an F10 startup hint. Other options come from
 ``linux.env``, which run-linux.sh sources itself. Because the script sources
 that file *after* the launcher exported its env, a key set in linux.env wins
 over a one-off ``KEY=VALUE`` override; :func:`shadowed_keys` reports those
@@ -31,6 +31,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from radeonvi_launcher import hostenv
+from radeonvi_launcher.core.linuxenv import LinuxEnvDocument, LinuxEnvError
 from radeonvi_launcher.core.types import EngineInfo, LaunchSpec
 
 if TYPE_CHECKING:
@@ -295,6 +296,17 @@ def build_spec(
     if _valid_runtime_dir(runtime_dir):
         overlay["VODKA_RUNTIME_DIR"] = str(runtime_dir)
     overlay.update(plan.env)
+    # Pass a startup hint only when the launcher owns the active scale.
+    # This also handles managed profiles written by older launchers.
+    try:
+        doc = LinuxEnvDocument.load(paths.linux_env)
+        scale = doc.managed().get("LARP_UPSCALER_SCALE")
+        if scale and not doc.shadowing("LARP_UPSCALER_SCALE"):
+            engine_doc = LinuxEnvDocument.load(root / "linux.env")
+            if not any(a.key == "LARP_UPSCALER_SCALE" for a in engine_doc.assignments()):
+                overlay["RADEONVI_UPSCALER_SCALE"] = scale
+    except (OSError, LinuxEnvError):
+        pass  # The regular launch script still handles the user's file.
 
     overrides = dict(opts.overrides or {})
     for key in overrides:

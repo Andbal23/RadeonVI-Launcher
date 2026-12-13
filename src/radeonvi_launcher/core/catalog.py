@@ -410,7 +410,7 @@ _PICTURE: tuple[Item, ...] = (
     _ini("taa", Tab.GRAPHICS, "title",
          (_c("0", "settings.choice.taa.0"), _c("1", "settings.choice.taa.1"), _c("2", "settings.choice.taa.2")),
          when=When.RESET, default_label_key="settings.default.title", order=81, keywords=("anti-aliasing", "aa")),
-    _ini("motion_blur", Tab.GRAPHICS, "title", _SWITCH, when=When.RESET,
+    _ini("motion_blur", Tab.GRAPHICS, "title", _SWITCH, env="LARP_MOTION_BLUR", when=When.RESET,
          default_label_key="settings.default.title", order=82),
     _ini("motion_blur_limit", Tab.GRAPHICS, "title", _lit("4", "8", "12", "16", "24", "32"),
          default_label_key="settings.default.title", visible_if=(_MB_ON,), order=83),
@@ -909,6 +909,7 @@ GRAPHICS_PRESETS: Mapping[str, Mapping[str, str]] = MappingProxyType(
     }
 )
 CUSTOM_PRESET = "custom"
+PROFILE_KEYS = tuple(dict.fromkeys(k for profile in GRAPHICS_PRESETS.values() for k in profile))
 
 
 def detect_preset(effective: Callable[[str], Any]) -> str:
@@ -1105,6 +1106,9 @@ class SettingsDraft:
         return self._saved_with_source(it)[0]
 
     def _same(self, it: Item, a: Any, b: Any) -> bool:
+        if it.store is Store.INI or it.id in PROFILE_KEYS:
+            # Explicit defaults override the title's file and launch script.
+            return a == b
         dflt = it.default_for(self.vendor)
         return (dflt if a is None else a) == (dflt if b is None else b)
 
@@ -1152,7 +1156,7 @@ class SettingsDraft:
         err = validate(it, value, vendor=self.vendor)
         if err:
             raise ValueError(err)
-        if value is not None and it.store is not Store.APP and value == it.default_for(self.vendor):
+        if value is not None and it.store is Store.ENV and it.id not in PROFILE_KEYS and value == it.default_for(self.vendor):
             value = None  # equal to the default: store nothing (no env churn)
         if self._same(it, value, self._baseline(it)):
             self._pending.pop(item_id, None)
@@ -1209,7 +1213,22 @@ class SettingsDraft:
     def preset(self) -> str:
         return detect_preset(self.effective)
 
+    def _saved_profile(self) -> str:
+        def effective(key: str) -> Any:
+            value = self.saved(key)
+            return item(key).default_for(self.vendor) if value is None else value
+        return detect_preset(effective)
+
     def apply_preset(self, name: str) -> list[tuple[str, str]]:
+        if name == CUSTOM_PRESET:
+            # Only restore keys the presets own. Display, frame cap and
+            # generation settings are independent of graphics quality.
+            custom = self.config.get("graphics.custom", {})
+            if self._saved_profile() == CUSTOM_PRESET or not isinstance(custom, dict) or not custom:
+                for key in PROFILE_KEYS:
+                    self._pending.pop(key, None)
+                return []
+            return self.apply({k: custom[k] for k in PROFILE_KEYS if k in custom})
         if name not in GRAPHICS_PRESETS:
             raise KeyError(name)
         return self.apply(GRAPHICS_PRESETS[name])
@@ -1365,6 +1384,12 @@ class SettingsDraft:
                 backup_path=self.paths.linux_env_backup,
                 assert_writable=self.paths.assert_writable,
             )
+
+        if any(key in saved for key in PROFILE_KEYS) and not blocked:
+            if self.preset() == CUSTOM_PRESET:
+                app_changes["graphics.custom"] = {k: self.value(k) for k in PROFILE_KEYS}
+            elif self._saved_profile() == CUSTOM_PRESET:
+                app_changes["graphics.custom"] = {k: self.saved(k) for k in PROFILE_KEYS}
 
         # Explicit display edits must not be overridden by an older quick preset.
         if "LARP_RESOLUTION" in env_changes or "LARP_HDR" in env_changes:

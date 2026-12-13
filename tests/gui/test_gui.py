@@ -362,3 +362,61 @@ def test_console_doctor_labs_and_caches_pages(qapp: QApplication, tmp_path: Path
         win.close()
         _pump()
 
+
+
+def test_saved_graphics_survive_play_and_fresh_config(qapp: QApplication, tmp_path: Path) -> None:
+    from radeonvi_launcher.core.config import LauncherConfig
+    from radeonvi_launcher.core.linuxenv import LinuxEnvDocument
+
+    svc = _fake_services(tmp_path)
+    svc.config = LauncherConfig(svc.paths, environ={})
+    svc.config.set("active_preset", "5120x1440")
+    svc.config.save()
+    svc.paths.settings_ini.parent.mkdir(exist_ok=True, parents=True)
+    original = "upscaler_mode = balanced\nupscaler_sharpening = 0.4\nmotion_blur = on\n"
+    svc.paths.settings_ini.write_text(original)
+    env = LinuxEnvDocument()
+    env.set_managed({"LARP_FRAME_RATE": "60"})
+    svc.paths.linux_env.parent.mkdir(exist_ok=True, parents=True)
+    svc.paths.linux_env.write_text(env.text() + "export LARP_MIP_BIAS=auto-soft\n")
+    win = MainWindow(svc, start_page="play")
+    try:
+        for name, mode, sharp in [
+            ("custom", "quality", "0.7"),
+            ("balanced", "balanced", "0.4"),
+            ("quality", "quality", "0.4"),
+            ("performance", "performance", "0.2"),
+            ("custom", "quality", "0.7"),
+        ]:
+            win.navigate("settings", animate=False)
+            page = win.page_widget("settings")
+            if name == "custom" and not svc.config.get("graphics.custom"):
+                for key, value in [("ini.upscaler_mode", mode), ("ini.upscaler_sharpening", sharp)]:
+                    assert page._row_widgets[key][1].set_value(value)
+            else:
+                page.preset_seg.set_current_id(name, animate=False)
+            assert page.draft.dirty
+            page.unsaved.save.click()
+            assert not page.draft.dirty
+            svc.config.reload()
+            win.navigate("play", animate=False)
+            play = win.page_widget("play")
+            assert play.profile.value() == "5120x1440"
+            assert name.title() in play.graphics.text()
+            assert f"FSR {mode.title()}" in play.graphics.text()
+            assert sharp in play.graphics.text()
+            fresh = LauncherConfig(svc.paths, environ={})
+            draft = catalog.SettingsDraft(paths=svc.paths, config=fresh)
+            assert draft.preset() == name
+            assert draft.effective("ini.upscaler_mode") == mode
+            assert draft.effective("ini.upscaler_sharpening") == sharp
+            saved = fresh.engine_env()
+            assert saved["LARP_UPSCALER_SCALE"] == catalog.item("ini.upscaler_mode").env_values[mode]
+            assert saved["LARP_FRAME_RATE"] == "60"
+            if name == "performance":
+                assert saved["LARP_MIP_BIAS"] == "off"
+            assert svc.paths.settings_ini.read_text() == original
+    finally:
+        win.runner.wait(3000)
+        win.page_widget("settings").draft.discard()
+        win.close()
