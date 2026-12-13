@@ -54,6 +54,13 @@ class ChildEnvFrozenTest(unittest.TestCase):
         env = child_env(base=base)
         self.assertNotIn("LD_LIBRARY_PATH", env)
 
+    def test_restart_from_older_appimage_drops_only_previous_launcher_libraries(self) -> None:
+        old = "/tmp/.mount_radeonOld/usr/bin/radeonvi-launcher/_internal"
+        other = "/opt/another/usr/bin/other/_internal"
+        base = frozen_base(LD_LIBRARY_PATH_ORIG=f"{old}:/opt/host/lib:{other}:{old}/")
+        self.assertEqual(child_env(base=base)["LD_LIBRARY_PATH"], f"/opt/host/lib:{other}")
+        self.assertNotIn("LD_LIBRARY_PATH", child_env(base=frozen_base(LD_LIBRARY_PATH_ORIG=old)))
+
     def test_empty_orig_unsets(self) -> None:
         env = child_env(base=frozen_base(LD_LIBRARY_PATH_ORIG=""))
         self.assertNotIn("LD_LIBRARY_PATH", env)

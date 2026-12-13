@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import Qt
@@ -50,6 +51,35 @@ def _pump(ms: int = 10) -> None:
     app = QApplication.instance()
     if app is not None:
         app.processEvents()
+
+
+def test_update_restart_cleans_frozen_environment(qapp: QApplication, tmp_path: Path, monkeypatch) -> None:
+    from radeonvi_launcher.ui.updater_dialog import UpdaterDialog
+
+    target = tmp_path / "RadeonVI Launcher"
+    target.touch()
+    monkeypatch.setenv("APPIMAGE", str(target))
+    monkeypatch.setenv("APPDIR", "/tmp/.mount_RadeonCurrent")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/.mount_RadeonCurrent/usr/bin/radeonvi-launcher/_internal")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/opt/host/lib")
+    monkeypatch.setenv("_PYI_APPLICATION_HOME_DIR", "/tmp/.mount_RadeonCurrent")
+    dialog = UpdaterDialog(_fake_services(tmp_path), None)
+    try:
+        dialog._done(target)
+        with patch("os.execve") as execute, patch("os.execv") as inherited:
+            dialog.restart.click()
+        inherited.assert_not_called()
+        execute.assert_called_once()
+        path, argv, env = execute.call_args.args
+        assert path == argv[0] == str(target)
+        assert env["LD_LIBRARY_PATH"] == "/opt/host/lib"
+        assert not {"LD_LIBRARY_PATH_ORIG", "APPDIR", "APPIMAGE", "_PYI_APPLICATION_HOME_DIR"} & env.keys()
+        with patch("os.execve", side_effect=OSError("cannot restart")):
+            dialog.restart.click()
+        assert "cannot restart" in dialog.stage.text()
+        assert dialog.restart.isEnabled()
+    finally:
+        dialog.close()
 
 
 def test_mainwindow_navigates_all_pages_no_stubs(qapp: QApplication, tmp_path: Path) -> None:

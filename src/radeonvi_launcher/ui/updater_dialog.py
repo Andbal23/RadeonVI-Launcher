@@ -17,7 +17,7 @@ from typing import Any
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QVBoxLayout, QWidget
 
-from radeonvi_launcher import __version__
+from radeonvi_launcher import __version__, hostenv
 from radeonvi_launcher.core.services import Services
 from radeonvi_launcher.core.types import ReleaseInfo, TaskEvent, TaskKind
 from radeonvi_launcher.i18n import tr
@@ -163,11 +163,17 @@ class UpdaterDialog(Dialog):
         self.start.setEnabled(True)
 
     def _restart(self) -> None:
-        target = os.environ.get("APPIMAGE") or (str(self.new_path) if self.new_path else "")
-        if target and os.path.isfile(target):
+        target = os.fspath(self.new_path) if self.new_path else os.environ.get("APPIMAGE")
+        if not target:
             self.accept()
-            os.execv(target, [target, *sys.argv[1:]])  # noqa: S606 - spec 11 step 7
-        self.accept()
+            return
+        try:
+            # Otherwise PyInstaller saves this mount as LD_LIBRARY_PATH_ORIG
+            # and host tools in the next session load the old bundle's libraries.
+            os.execve(target, [target, *sys.argv[1:]], hostenv.child_env())
+        except OSError as exc:
+            self._failed(exc)
+            self.start.setEnabled(False)
 
     def reject(self) -> None:
         if self.handle is not None and not self.handle.finished:

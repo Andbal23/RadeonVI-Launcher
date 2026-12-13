@@ -283,7 +283,7 @@ def download(
 
 # ===================================================== zstd / tar
 def _zstd_binary() -> str | None:
-    return shutil.which("zstd")
+    return shutil.which("zstd", path=hostenv.child_env().get("PATH", os.defpath))
 
 
 def zstd_backend() -> str | None:

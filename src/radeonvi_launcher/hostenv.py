@@ -173,6 +173,13 @@ def child_env(
     env: dict[str, str] = {k: v for k, v in src.items() if not _should_drop(k)}
 
     if orig_ld is not None:
+        if frozen:
+            # A restart from <= 0.1.4 can leave an earlier AppImage in
+            # PyInstaller's saved path. Its mount differs from APPDIR.
+            orig_ld = ":".join(
+                entry for entry in orig_ld.split(":")
+                if not os.path.normpath(entry).endswith("/usr/bin/radeonvi-launcher/_internal")
+            )
         if orig_ld:
             env["LD_LIBRARY_PATH"] = orig_ld
         else:
