@@ -38,7 +38,7 @@ ENGINE_DEFAULTS: Mapping[str, str] = {
     "LARP_HDR": "1",  # run-linux.sh turns HDR on under Wayland when unset
     "LARP_HDR_PAPER_WHITE": "150",
     "LARP_CARD_BUDGET_MB": "",
-    "LARP_MIP_BIAS": "off",
+    "LARP_MIP_BIAS": "auto-soft",
     "LARP_FSR4": "auto",
     "LARP_FSR4_PROVIDER": "sdk",
     "LARP_RT_COPY_SRV": "0",
@@ -216,17 +216,23 @@ def recommend(
             out.append(Recommendation("fsr4_off", LINUX_ENV, "LARP_FSR4", "off",
                                       _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_rdna2"))
 
-    # --- PortWatch-shaped picture defaults (RCAS 0.2, MIP_BIAS off)
+    # --- Crisp picture defaults (RCAS 0.4, MIP_BIAS auto-soft, no distant DoF/heat haze/motion blur)
     out.append(Recommendation("fps_cap", SETTINGS_INI, "frame_rate", "60", _ini(settings, "frame_rate"),
                               "setup.rec.reason.fps_cap"))
     out.append(Recommendation("upscaler", SETTINGS_INI, "upscaler", "fsr", _ini(settings, "upscaler"),
                               "setup.rec.reason.upscaler", chips=(CHIP_RECOMMENDED, CHIP_REWARM)))
     out.append(Recommendation("upscaler_mode", SETTINGS_INI, "upscaler_mode", "quality",
                               _ini(settings, "upscaler_mode"), "setup.rec.reason.upscaler_mode"))
-    out.append(Recommendation("sharpening_default", SETTINGS_INI, "upscaler_sharpening", "0.2",
+    out.append(Recommendation("sharpening_default", SETTINGS_INI, "upscaler_sharpening", "0.4",
                               _ini(settings, "upscaler_sharpening"), "setup.rec.reason.sharpening"))
-    out.append(Recommendation("mip_bias_off", LINUX_ENV, "LARP_MIP_BIAS", "off",
+    out.append(Recommendation("mip_bias_auto_soft", LINUX_ENV, "LARP_MIP_BIAS", "auto-soft",
                               _env(env, "LARP_MIP_BIAS"), "setup.rec.reason.mip_bias_off"))
+    out.append(Recommendation("dof_off", SETTINGS_INI, "depth_of_field", "off",
+                              _ini(settings, "depth_of_field"), "setup.rec.reason.sharpening"))
+    out.append(Recommendation("heat_haze_off", SETTINGS_INI, "heat_haze", "off",
+                              _ini(settings, "heat_haze"), "setup.rec.reason.sharpening"))
+    out.append(Recommendation("motion_blur_off", SETTINGS_INI, "motion_blur", "off",
+                              _ini(settings, "motion_blur"), "setup.rec.reason.sharpening"))
 
     # --- frame generation only with >= 60 base FPS (never for PortWatch)
     fg_now = _ini(settings, "frame_generation")

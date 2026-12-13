@@ -30,8 +30,11 @@ class RecommendationsTest(unittest.TestCase):
     def test_rdna2_16gb_recommendations(self) -> None:
         hw = _hw(device_id=0x73BF, arch="RDNA2", vram_gb=16, mesa="26.3.1")
         recs = {r.id: r for r in rec.recommend(hw, only_changes=False, is_steamos=False, is_bazzite=False)}
-        self.assertEqual(recs["sharpening_default"].value, "0.2")
-        self.assertEqual(recs["mip_bias_off"].value, "off")
+        self.assertEqual(recs["sharpening_default"].value, "0.4")
+        self.assertEqual(recs["mip_bias_auto_soft"].value, "auto-soft")
+        self.assertEqual(recs["dof_off"].value, "off")
+        self.assertEqual(recs["heat_haze_off"].value, "off")
+        self.assertEqual(recs["motion_blur_off"].value, "off")
         self.assertEqual(recs["rt_copy_srv"].value, "1")
         self.assertEqual(recs["barrier_pfp_sync"].value, "1")
         self.assertEqual(recs["fsr4_off"].value, "off")
