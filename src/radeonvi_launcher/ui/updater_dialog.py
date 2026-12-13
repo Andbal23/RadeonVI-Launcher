@@ -65,8 +65,10 @@ class UpdaterDialog(Dialog):
         er.addWidget(self.emblem)
         er.addStretch(1)
         lay.insertLayout(0, er)
-        target = release.version if release is not None else "?"
-        self.pill = Pill(f"v{__version__}  →  v{target}", "accent", self.card, icon="arrow-right")
+        if release is not None:
+            self.pill = Pill(f"v{__version__}  →  v{release.version}", "accent", self.card, icon="arrow-right")
+        else:
+            self.pill = Pill(f"v{__version__} · Up to date", "ok", self.card, icon="check-circle")
         pr = QHBoxLayout()
         pr.addStretch(1)
         pr.addWidget(self.pill)
@@ -106,9 +108,12 @@ class UpdaterDialog(Dialog):
             reason = str(exc)
         if game_running:
             allowed, reason = False, tr("play.ready.running")
-        if release is None:
-            allowed = False
-        if not allowed:
+        if release is None and allowed:
+            self.start.setEnabled(False)
+            self.progress.setVisible(False)
+            self.stage.setText(f"RadeonVI Launcher v{__version__} is up to date.")
+            self.stage.setStyleSheet(f"font-weight: 600; color: {theme.color('ok')};")
+        elif not allowed:
             self.start.setEnabled(False)
             self.stage.setText(tr("shell.updater.not_allowed", reason=tr(reason) if reason else "—"))
             self.stage.setStyleSheet(f"font-weight: 600; color: {theme.color('warn')};")
