@@ -38,6 +38,12 @@ class CatalogParityTest(unittest.TestCase):
         self.assertEqual(catalog.fsr4_choices_for(rdna3_apu)[0:2], ("auto", "int8_lite"))
         self.assertIn("int8_rdna2", catalog.fsr4_choices_for(rdna2))
 
+    def test_anisotropy_choices_are_runtime_only(self) -> None:
+        item = catalog.item("env.LARP_ANISO_MIN")
+        self.assertEqual(item.default, "off")
+        self.assertEqual([c.value for c in item.choices], ["off", "2", "4", "8", "16"])
+        self.assertFalse(catalog.affects_warm_identity(item.key))
+
     def test_all_catalog_i18n_keys_exist_in_en_and_hu(self) -> None:
         t = Translator(language="en")
         for lang in ("en", "hu"):

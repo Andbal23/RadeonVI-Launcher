@@ -30,6 +30,10 @@ Each passes `--resolution WxH` to a matching RadeonVI engine and keeps the
 configured HDR preference. Saving a display edit switches Play to Custom.
 Older engines without this flag need to be updated before using these profiles.
 
+With RadeonVI 0.7.3 or later, **Settings → Performance → Anisotropic filtering**
+sets the minimum filtering level for eligible textures. Try 8× and compare the
+frame times in the same scene. Off keeps the original values.
+
 Quality selects FSR Quality, 0.2 sharpening and a soft texture mip bias.
 Use Performance to reduce render scale, draw distance and traffic density.
 Direct buffer writes are experimental and require Resizable BAR.

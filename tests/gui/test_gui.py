@@ -186,6 +186,7 @@ def test_settings_unsaved_fsr4_mip_bias_and_running_block(qapp: QApplication, tm
         _pump()
         sp.draft.set("env.LARP_FSR4", "int8")
         sp.draft.set("env.LARP_MIP_BIAS", "auto-soft")
+        sp.draft.set("env.LARP_ANISO_MIN", "16")
         sp.save_changes()
         assert sp.draft.count == 0
         from radeonvi_launcher.core import linuxenv  # noqa: PLC0415
@@ -193,6 +194,7 @@ def test_settings_unsaved_fsr4_mip_bias_and_running_block(qapp: QApplication, tm
         env = linuxenv.read_effective([svc.paths.linux_env])
         assert env.get("LARP_FSR4") == "int8"
         assert env.get("LARP_MIP_BIAS") == "auto-soft"
+        assert env.get("LARP_ANISO_MIN") == "16"
     finally:
         win.runner.wait(3000)
         win.close()

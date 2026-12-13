@@ -112,7 +112,7 @@ RUNTIME_ONLY_VARS: frozenset[str] = frozenset(
     LARP_XESS_FG LARP_MOUSE_RAW_THREAD LARP_INPUT_SCRIPT LARP_PROMPTS LARP_MNK_BINDINGS LARP_DS_TRIGGERS
     LARP_DS_TRIGGER_STRENGTH LARP_DS_TRIGGER_RUMBLE LARP_DS_HAPTICS LARP_DS_LIGHTBAR LARP_DS_TOUCHPAD
     LARP_DS_SDL LARP_OWNED LARP_DSTORAGE_CACHE_GB LARP_SUBRENDER_WORKERS LARP_ASYNC_COMPUTE LARP_HEAP_DIRECT
-    LARP_OBJECT_DIRECT LARP_BARRIER_MERGE LARP_SHED_DXIL LARP_COMPACT_TEXTURES LARP_GPU_DETILE
+    LARP_OBJECT_DIRECT LARP_ANISO_MIN LARP_BARRIER_MERGE LARP_SHED_DXIL LARP_COMPACT_TEXTURES LARP_GPU_DETILE
     LARP_DLSS_KEEP_SR LARP_MMCSS_RELAY LARP_ALIAS_TILED LARP_LATEWARP_PATH
     """.split()
 )
@@ -556,6 +556,9 @@ _ENV_ITEMS: tuple[Item, ...] = (
          choices=(_c("off", "settings.choice.off"), _c("auto-soft", "settings.choice.mip.auto_soft"),
                   _c("auto", "settings.choice.mip.auto")),
          default="off", when=When.START, order=21, keywords=("texture", "sharpness", "lod")),
+    _env("LARP_ANISO_MIN", Tab.PERFORMANCE, "gpu", Control.CHOICE,
+         choices=(_c("off", "settings.choice.off"), *(_c(n, f"settings.choice.aniso.{n}") for n in ("2", "4", "8", "16"))),
+         default="off", when=When.START, order=26, keywords=("texture", "anisotropic", "filtering", "af")),
     _toggle_env("LARP_HEAP_DIRECT", Tab.PERFORMANCE, "gpu", "1", when=When.START, experimental=True,
                 enabled_if=(_REBAR,), order=22, keywords=("rebar", "sam", "gpu upload")),
     _toggle_env("LARP_OBJECT_DIRECT", Tab.PERFORMANCE, "gpu", "0", when=When.START, experimental=True,
