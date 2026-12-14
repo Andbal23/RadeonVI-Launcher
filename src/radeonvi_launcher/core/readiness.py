@@ -773,6 +773,53 @@ class DllOverridesCheck(_Check):
                        ui_actions=("open_page:settings",), args={"needed": "d3d12=n;d3d12core=n"})
 
 
+class D3dcompiler47Check(_Check):
+    id = "d3dcompiler_47"
+    group = CheckGroup.RECOMMENDED
+    title_key = "setup.check.d3dcompiler_47.title"
+    why_key = "setup.check.d3dcompiler_47.why"
+    order = 125
+
+    def run(self, ctx: CheckContext) -> CheckResult:
+        home = ctx.paths.home
+        pr = self.probe(ctx)
+        raw_rt = cfg(ctx, "paths.runtime_dir") or ctx.env.get("VODKA_RUNTIME_DIR", "")
+        rt_dir = Path(os.path.expanduser(str(raw_rt))) if raw_rt else (pr.engine.root or ctx.paths.runtime_dir)
+        rt_dll = _hostp(ctx, rt_dir / "d3dcompiler_47.dll")
+        rt_native = rt_dll.is_file() and not vkmod.is_wine_builtin(rt_dll)
+
+        prefix = resolve_prefix(ctx)
+        pfx_dll = _hostp(ctx, prefix / "drive_c" / "windows" / "system32" / "d3dcompiler_47.dll")
+        pfx_exists = pfx_dll.is_file()
+        pfx_builtin = pfx_exists and vkmod.is_wine_builtin(pfx_dll)
+        pfx_native = pfx_exists and not pfx_builtin
+
+        gpu = pr.hardware.gpu
+        is_rdna2 = gpu is not None and gpu.arch == "RDNA2"
+        copy_srv = (ctx.env.get("LARP_RT_COPY_SRV") == "1") or (
+            is_rdna2 and ctx.env.get("LARP_RT_COPY_SRV", "1") == "1"
+        )
+        rt_disp = tilde(rt_dir, home)
+
+        if pfx_native:
+            return _result(READY, "setup.d3dcompiler_47.detail.ok", "native", args={"dir": rt_disp})
+        if rt_native:
+            warnings = ["setup.d3dcompiler_47.warn.prefix_synced"] if pfx_builtin else []
+            return _result(
+                READY,
+                "setup.d3dcompiler_47.detail.runtime_sync",
+                tilde(rt_dll, home),
+                warnings=warnings,
+                args={"dir": rt_disp},
+            )
+        if copy_srv:
+            val = "Wine builtin" if pfx_builtin else "LARP_RT_COPY_SRV=1"
+            return _result(OPTIONAL, "setup.d3dcompiler_47.detail.rdna2_copy_srv", val, args={"dir": rt_disp})
+        if pfx_builtin:
+            return _result(NEEDS, "setup.d3dcompiler_47.detail.wine_builtin", "Wine builtin", args={"dir": rt_disp})
+        return _result(OPTIONAL, "setup.d3dcompiler_47.detail.missing", "", args={"dir": rt_disp})
+
+
 class RuntimeDllsCheck(_Check):
     id = "runtime_dlls"
     group = CheckGroup.REQUIRED
@@ -1161,6 +1208,7 @@ CHECK_CLASSES: tuple[type[_Check], ...] = (
     RebarCheck,
     GamemodeCheck,
     CpuGovernorCheck,
+    D3dcompiler47Check,
     VramCheck,
     SessionCheck,
     DiskCheck,

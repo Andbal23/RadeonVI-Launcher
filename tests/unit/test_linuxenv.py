@@ -229,6 +229,7 @@ class BlocksTest(unittest.TestCase):
 
     def test_should_export(self) -> None:
         self.assertFalse(linuxenv.should_export("LARP_CARD_BUDGET_MB"))
+        self.assertFalse(linuxenv.should_export("LARP_GPU_PERF"))
         self.assertFalse(linuxenv.should_export("VKD3D_DLL_DIR"))
         self.assertTrue(linuxenv.should_export("LARP_MIP_BIAS"))
         self.assertTrue(linuxenv.should_export("WAYLANDDRV_PRIMARY_MONITOR"))

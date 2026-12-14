@@ -555,7 +555,7 @@ _ENV_ITEMS: tuple[Item, ...] = (
     _env("LARP_MIP_BIAS", Tab.PERFORMANCE, "gpu", Control.CHOICE,
          choices=(_c("off", "settings.choice.off"), _c("auto-soft", "settings.choice.mip.auto_soft"),
                   _c("auto", "settings.choice.mip.auto")),
-         default="off", when=When.START, order=21, keywords=("texture", "sharpness", "lod")),
+         default="auto-soft", when=When.START, order=21, keywords=("texture", "sharpness", "lod")),
     _env("LARP_ANISO_MIN", Tab.PERFORMANCE, "gpu", Control.CHOICE,
          choices=(_c("off", "settings.choice.off"), *(_c(n, f"settings.choice.aniso.{n}") for n in ("2", "4", "8", "16"))),
          default="off", when=When.START, order=26, keywords=("texture", "anisotropic", "filtering", "af")),
@@ -569,9 +569,12 @@ _ENV_ITEMS: tuple[Item, ...] = (
          default="off", when=When.START, order=31, keywords=("texture", "vram", "portwatch")),
     _toggle_env("LARP_INLINE_COPIES", Tab.PERFORMANCE, "gpu", "1", when=When.START, order=23),
     _env("LARP_RT_FAST_TRACE", Tab.PERFORMANCE, "gpu", Control.CHOICE,
-         choices=(_c("all", "settings.choice.fast_trace.all"), _c("tlas", "settings.choice.fast_trace.tlas"),
+         choices=(_c("all", "settings.choice.fast_trace.all"), _c("top", "settings.choice.fast_trace.tlas"),
                   _c("off", "settings.choice.off")),
-         default="all", when=When.START, order=24, keywords=("ray tracing", "bvh")),
+         default=None, default_label_key="settings.default.auto", when=When.START, order=24,
+         keywords=("ray tracing", "bvh")),
+    _toggle_env("LARP_SUBMIT_AHEAD", Tab.PERFORMANCE, "gpu", "0", when=When.START, experimental=True,
+                order=27, keywords=("submit", "queue", "cpu", "thread")),
     _toggle_env("LARP_WEATHER_FIX", Tab.PERFORMANCE, "fixes", "1", when=When.START, order=40,
                 keywords=("heat haze", "shimmer")),
     _toggle_env("LARP_OPT_RELEASE_HELD", Tab.PERFORMANCE, "memory", "1", when=When.START, order=32),
@@ -910,6 +913,9 @@ GRAPHICS_PRESETS: Mapping[str, Mapping[str, str]] = MappingProxyType(
 )
 CUSTOM_PRESET = "custom"
 PROFILE_KEYS = tuple(dict.fromkeys(k for profile in GRAPHICS_PRESETS.values() for k in profile))
+#: Env items whose explicit value (even when equal to the item's default) must
+#: still be written to linux.env so hwdetect.sh tier defaults cannot override them.
+EXPLICIT_ENV_KEYS: frozenset[str] = frozenset({"env.LARP_STREAM_THIN"})
 
 
 def detect_preset(effective: Callable[[str], Any]) -> str:
@@ -1106,7 +1112,7 @@ class SettingsDraft:
         return self._saved_with_source(it)[0]
 
     def _same(self, it: Item, a: Any, b: Any) -> bool:
-        if it.store is Store.INI or it.id in PROFILE_KEYS:
+        if it.store is Store.INI or it.id in PROFILE_KEYS or it.id in EXPLICIT_ENV_KEYS:
             # Explicit defaults override the title's file and launch script.
             return a == b
         dflt = it.default_for(self.vendor)
@@ -1156,7 +1162,13 @@ class SettingsDraft:
         err = validate(it, value, vendor=self.vendor)
         if err:
             raise ValueError(err)
-        if value is not None and it.store is Store.ENV and it.id not in PROFILE_KEYS and value == it.default_for(self.vendor):
+        if (
+            value is not None
+            and it.store is Store.ENV
+            and it.id not in PROFILE_KEYS
+            and it.id not in EXPLICIT_ENV_KEYS
+            and value == it.default_for(self.vendor)
+        ):
             value = None  # equal to the default: store nothing (no env churn)
         if self._same(it, value, self._baseline(it)):
             self._pending.pop(item_id, None)
@@ -1260,10 +1272,33 @@ class SettingsDraft:
             if self._route(item(item_id)) is Store.ENV:
                 del self._pending[item_id]
 
-    def effective_env(self) -> dict[str, str]:
+    def effective_ini(self) -> dict[str, str]:
+        """Effective ``settings.ini`` values including env overrides and pending edits."""
+        out: dict[str, str] = {}
+        for key, it in INI_ITEMS.items():
+            val = self.effective(it.id)
+            if val is not None:
+                out[key] = str(val)
+        return out
+
+    def effective_env(self, *, include_pending: bool = False) -> dict[str, str]:
         """Read-only view: keys the linux.env files set (shown in Advanced)."""
         out = dict(self._file_env)
         out.update(self.engine_env)
+        if include_pending:
+            for item_id, value in self._pending.items():
+                it = item(item_id)
+                if self._route(it) is not Store.ENV:
+                    continue
+                key = self._key_for_env(it)
+                if not key or key in self.engine_env or self.env_doc.shadowing(key) is not None:
+                    continue
+                if value is None:
+                    out.pop(key, None)
+                elif it.store is Store.INI:
+                    out[key] = ini_to_env(it, str(value))
+                else:
+                    out[key] = str(value)
         return out
 
     # ------------------------------------------------------------ state

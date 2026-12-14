@@ -84,6 +84,7 @@ SCRIPT_ONLY_KEYS: frozenset[str] = frozenset(
         "VODKA_HUD",
         "MESA_ICD",
         "LARP_GAMEMODE",
+        "LARP_GPU_PERF",
         "LARP_IONICE",
         "LARP_CARD_BUDGET_MB",
         "LARP_FED_REBAR",

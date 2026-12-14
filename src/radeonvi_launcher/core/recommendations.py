@@ -196,7 +196,7 @@ def recommend(
         if gpu.arch == "RDNA4":
             out.append(Recommendation("fsr4_fp8", LINUX_ENV, "LARP_FSR4", "fp8",
                                       _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_rdna4"))
-            out.append(Recommendation("rt_fast_trace_tlas", LINUX_ENV, "LARP_RT_FAST_TRACE", "tlas",
+            out.append(Recommendation("rt_fast_trace_tlas", LINUX_ENV, "LARP_RT_FAST_TRACE", "top",
                                       _env(env, "LARP_RT_FAST_TRACE"), "setup.rec.reason.rt_tlas"))
         elif gpu.arch == "RDNA3":
             if gpu.discrete:
@@ -205,7 +205,7 @@ def recommend(
             else:
                 out.append(Recommendation("fsr4_off", LINUX_ENV, "LARP_FSR4", "off",
                                           _env(env, "LARP_FSR4"), "setup.rec.reason.fsr4_apu"))
-            out.append(Recommendation("rt_fast_trace_tlas", LINUX_ENV, "LARP_RT_FAST_TRACE", "tlas",
+            out.append(Recommendation("rt_fast_trace_tlas", LINUX_ENV, "LARP_RT_FAST_TRACE", "top",
                                       _env(env, "LARP_RT_FAST_TRACE"), "setup.rec.reason.rt_tlas"))
         elif gpu.arch == "RDNA2":
             out.append(Recommendation("rt_copy_srv", LINUX_ENV, "LARP_RT_COPY_SRV", "1",
@@ -226,13 +226,13 @@ def recommend(
     out.append(Recommendation("sharpening_default", SETTINGS_INI, "upscaler_sharpening", "0.4",
                               _ini(settings, "upscaler_sharpening"), "setup.rec.reason.sharpening"))
     out.append(Recommendation("mip_bias_auto_soft", LINUX_ENV, "LARP_MIP_BIAS", "auto-soft",
-                              _env(env, "LARP_MIP_BIAS"), "setup.rec.reason.mip_bias_off"))
+                              _env(env, "LARP_MIP_BIAS"), "setup.rec.reason.mip_bias_auto_soft"))
     out.append(Recommendation("dof_off", SETTINGS_INI, "depth_of_field", "off",
-                              _ini(settings, "depth_of_field"), "setup.rec.reason.sharpening"))
+                              _ini(settings, "depth_of_field"), "setup.rec.reason.dof_off"))
     out.append(Recommendation("heat_haze_off", SETTINGS_INI, "heat_haze", "off",
-                              _ini(settings, "heat_haze"), "setup.rec.reason.sharpening"))
+                              _ini(settings, "heat_haze"), "setup.rec.reason.heat_haze_off"))
     out.append(Recommendation("motion_blur_off", SETTINGS_INI, "motion_blur", "off",
-                              _ini(settings, "motion_blur"), "setup.rec.reason.sharpening"))
+                              _ini(settings, "motion_blur"), "setup.rec.reason.motion_blur_off"))
 
     # --- frame generation only with >= 60 base FPS (never for PortWatch)
     fg_now = _ini(settings, "frame_generation")

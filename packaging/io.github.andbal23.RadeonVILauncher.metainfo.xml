@@ -58,6 +58,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.8" date="2026-12-14">
+      <description>
+        <p>Persist explicit PortWatch texture-thinning settings, fix Recommendations dialog translations and effective-env checks, add a non-blocking d3dcompiler_47 readiness check, and align defaults with RadeonVI 0.7.6.</p>
+      </description>
+    </release>
     <release version="0.1.7" date="2026-12-14">
       <description>
         <p>Mark engine builds as Stable or Experimental in the Engine page and choose the newest stable build by default.</p>

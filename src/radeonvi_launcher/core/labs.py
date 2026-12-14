@@ -914,6 +914,9 @@ class LabsService:
         py = pyrunner.choose_python(env=base_env)
         overlay = dict(lspec.env_overlay)
         overrides: dict[str, str | None] = {}
+        if preset == "portwatch-rt":
+            overlay.pop("RADEONVI_UPSCALER_SCALE", None)
+            overrides["RADEONVI_UPSCALER_SCALE"] = None
         if not record:
             overrides["VODKA_LAB_RECORD"] = "0"
         env = hostenv.child_env(overlay, overrides, base=os.environ if base_env is None else base_env)

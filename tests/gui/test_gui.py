@@ -420,3 +420,94 @@ def test_saved_graphics_survive_play_and_fresh_config(qapp: QApplication, tmp_pa
         win.runner.wait(3000)
         win.page_widget("settings").draft.discard()
         win.close()
+
+
+def test_recommendations_respects_effective_env_and_labs_clears_scale(qapp: QApplication, tmp_path: Path) -> None:
+    from radeonvi_launcher.core import labs as labs_mod, recommendations as rec_mod
+    from radeonvi_launcher.core.linuxenv import LinuxEnvDocument
+    from radeonvi_launcher.core.types import GpuInfo, HardwareInfo
+
+    svc = _fake_services(tmp_path)
+    svc.hardware._info = HardwareInfo(
+        gpus=(GpuInfo("0:3:0", 0x1002, 0x744C, "RX 7900 XTX", "RDNA3", "amdgpu", True, 24 * 1024**3, None, True),),
+        primary_index=0,
+        session_type="x11",
+    )
+    rec_svc = rec_mod.RecommendationService(svc)
+    svc.extra["recommendations"] = rec_svc
+    env = LinuxEnvDocument()
+    env.set_managed(
+        {
+            "LARP_FRAME_RATE": "60",
+            "LARP_UPSCALER": "fsr",
+            "LARP_UPSCALER_SCALE": "0.6667",
+            "LARP_SHARPENING": "0.4",
+            "LARP_MIP_BIAS": "auto-soft",
+            "LARP_DEPTH_OF_FIELD": "off",
+            "LARP_HEAT_HAZE": "off",
+            "LARP_MOTION_BLUR": "off",
+            "LARP_STREAM_THIN": "off",
+            "LARP_FSR4": "int8",
+            "LARP_RT_FAST_TRACE": "top",
+            "LARP_HEAP_DIRECT": "1",
+        }
+    )
+    svc.paths.linux_env.parent.mkdir(parents=True, exist_ok=True)
+    svc.paths.linux_env.write_text(env.text(), encoding="utf-8")
+
+    win = MainWindow(svc, start_page="settings")
+    try:
+        sp = win.page_widget("settings")
+        assert sp is not None
+        seen_recs: list[tuple[Any, ...]] = []
+        seen_kwargs: list[dict[str, Any]] = []
+        orig_recommend = rec_svc.recommend
+
+        def capture_recommend(*args: Any, **kwargs: Any) -> tuple[Any, ...]:
+            seen_kwargs.append(kwargs)
+            res = orig_recommend(*args, **kwargs)
+            seen_recs.append(res)
+            return res
+
+        with patch.object(rec_svc, "recommend", side_effect=capture_recommend):
+            sp.open_recommendations_dialog()
+        assert seen_recs == [()]
+        assert seen_kwargs[0]["settings"]["upscaler_mode"] == "quality"
+        assert seen_kwargs[0]["settings"]["frame_rate"] == "60"
+        assert seen_kwargs[0]["settings"]["upscaler_sharpening"] == "0.4"
+
+        win.navigate("labs", animate=False)
+        _pump()
+        lp = win.page_widget("labs")
+        assert lp is not None
+        fake_spec = labs_mod.BenchSpec(
+            argv=("python3", "auto-bench.py", "--preset", "portwatch-rt"),
+            env={"PATH": "/usr/bin", "RADEONVI_UPSCALER_SCALE": "0.5"},
+            cwd=tmp_path,
+            log_path=tmp_path / "bench.log",
+            game_log_path=tmp_path / "game.log",
+            report_path=tmp_path / "report.json",
+            preset="portwatch-rt",
+            record=True,
+            env_overlay={"RADEONVI_UPSCALER_SCALE": "0.5"},
+        )
+        launched: list[labs_mod.BenchSpec] = []
+
+        def fake_run_bench(spec: labs_mod.BenchSpec, **_kw: Any) -> int:
+            launched.append(spec)
+            return 0
+
+        with (
+            patch.object(lp._labs, "build_bench", return_value=fake_spec),
+            patch.object(lp._labs, "run_bench", side_effect=fake_run_bench),
+        ):
+            lp._start_bench()
+            win.runner.wait(3000)
+            _pump()
+        assert len(launched) == 1
+        assert "RADEONVI_UPSCALER_SCALE" not in launched[0].env
+        assert "RADEONVI_UPSCALER_SCALE" not in launched[0].env_overlay
+    finally:
+        win.runner.wait(3000)
+        win.close()
+        _pump()

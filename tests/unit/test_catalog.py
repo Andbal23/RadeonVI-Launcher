@@ -24,9 +24,13 @@ class CatalogParityTest(unittest.TestCase):
 
     def test_fsr4_mip_bias_and_rcas_defaults(self) -> None:
         self.assertEqual(catalog.item("ini.upscaler_sharpening").default, "0.2")
-        self.assertEqual(catalog.item("env.LARP_MIP_BIAS").default, "off")
+        self.assertEqual(catalog.item("env.LARP_MIP_BIAS").default, "auto-soft")
         self.assertEqual(catalog.item("env.LARP_FSR4").default, "auto")
         self.assertEqual(catalog.item("env.LARP_FSR4_PROVIDER").default, "sdk")
+        self.assertEqual(catalog.item("env.LARP_SUBMIT_AHEAD").default, "0")
+        self.assertFalse(catalog.affects_warm_identity("LARP_SUBMIT_AHEAD"))
+        self.assertIsNone(catalog.item("env.LARP_RT_FAST_TRACE").default)
+        self.assertIsNone(catalog.validate(catalog.item("env.LARP_RT_FAST_TRACE"), "top"))
 
         rdna4 = HardwareInfo(gpus=(GpuInfo("0:3:0", 0x1002, 0x7550, arch="RDNA4", discrete=True),))
         rdna3_d = HardwareInfo(gpus=(GpuInfo("0:3:0", 0x1002, 0x744C, arch="RDNA3", discrete=True),))
@@ -90,3 +94,25 @@ class SettingsDraftTest(unittest.TestCase):
             # Search works in both EN and HU
             hits = catalog.search("FSR")
             self.assertTrue(any(it.id == "env.LARP_FSR4" for it in hits))
+
+    def test_portwatch_stream_thin_off_is_persisted_and_rt_fast_trace_top_accepted(self) -> None:
+        with temp_home() as home:
+            paths = Paths.from_env(home_env(home), home=home)
+            cfg = FakeConfig(paths.launcher_json)
+            draft = catalog.SettingsDraft(paths=paths, config=cfg, ini_writable=False)
+            errors = draft.apply(catalog.PORTWATCH_RULES)
+            self.assertEqual(errors, [])
+            self.assertEqual(draft.value("env.LARP_STREAM_THIN"), "off")
+            draft.set("env.LARP_RT_FAST_TRACE", "top")
+            res = draft.save()
+            self.assertTrue(res.env_written)
+            from radeonvi_launcher.core import linuxenv
+
+            managed = linuxenv.LinuxEnvDocument.load(paths.linux_env).managed()
+            self.assertEqual(managed.get("LARP_STREAM_THIN"), "off")
+            self.assertEqual(managed.get("LARP_RT_FAST_TRACE"), "top")
+            # Effective INI reflects linux.env overrides so Recommendations don't re-trigger
+            eff_ini = draft.effective_ini()
+            self.assertEqual(eff_ini["upscaler"], "fsr")
+            self.assertEqual(eff_ini["upscaler_mode"], "quality")
+            self.assertEqual(eff_ini["frame_generation"], "off")

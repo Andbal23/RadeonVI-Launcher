@@ -188,3 +188,50 @@ class ReadinessChecksTest(unittest.TestCase):
             blocked_gate = readiness.play_gate(mgr, {"vulkan_radv": CheckResult(CheckStatus.NEEDS_ACTION, "not radv")})
             self.assertEqual(blocked_gate.state, "blocked")
             self.assertIn("vulkan_radv", blocked_gate.blocking)
+
+    def test_d3dcompiler_47_check_states(self) -> None:
+        from radeonvi_launcher.core import vkd3d as vkmod
+
+        with temp_home() as home:
+            paths, svc, ctx = _ready_tree(home)
+            mgr = readiness.ReadinessManager(svc)
+            sys32 = paths.engine_prefix / "drive_c" / "windows" / "system32"
+            sys32.mkdir(parents=True, exist_ok=True)
+            builtin_pe = b"MZ" + b"\x00" * (vkmod.MARKER_OFFSET - 2) + vkmod.WINE_BUILTIN_MARKER
+            native_pe = b"MZ" + b"\x00" * 0x80
+
+            # RDNA2 with Wine builtin in prefix: soft/informational OPTIONAL (LARP_RT_COPY_SRV=1 keeps RT on)
+            (sys32 / "d3dcompiler_47.dll").write_bytes(builtin_pe)
+            res_rdna2 = mgr.run(ids=["d3dcompiler_47"], ctx=ctx)["d3dcompiler_47"]
+            self.assertEqual(res_rdna2.status, CheckStatus.OPTIONAL)
+
+            # Non-RDNA2 with Wine builtin and no native runtime DLL: non-blocking NEEDS_ACTION
+            rdna3_hw = HardwareInfo(
+                gpus=(GpuInfo("0000:03:00.0", 0x1002, 0x744C, "RX 7900 XTX", "RDNA3", "amdgpu", True, 24 * 1024**3, 24 * 1024**3, True),),
+                primary_index=0,
+            )
+            ctx_rdna3 = CheckContext(
+                paths=ctx.paths,
+                config=ctx.config,
+                env=ctx.env,
+                root=ctx.root,
+                sysfs=ctx.sysfs,
+                hardware=rdna3_hw,
+                run=ctx.run,
+            )
+            res_rdna3 = mgr.run(ids=["d3dcompiler_47"], ctx=ctx_rdna3)["d3dcompiler_47"]
+            self.assertEqual(res_rdna3.status, CheckStatus.NEEDS_ACTION)
+            # Non-blocking: PlayGate stays "play" and exit_code stays 0
+            self.assertEqual(readiness.play_gate(mgr, {"d3dcompiler_47": res_rdna3}).state, "play")
+            self.assertEqual(readiness.exit_code(mgr.checks(), {"d3dcompiler_47": res_rdna3}), 0)
+
+            # Native DLL placed in runtime/: READY with auto-sync warning while prefix holds builtin
+            (paths.runtime_dir / "d3dcompiler_47.dll").write_bytes(native_pe)
+            res_sync = mgr.run(ids=["d3dcompiler_47"], ctx=ctx_rdna3)["d3dcompiler_47"]
+            self.assertEqual(res_sync.status, CheckStatus.READY)
+            self.assertIn("setup.d3dcompiler_47.warn.prefix_synced", res_sync.data.get("warnings", ()))
+
+            # Native DLL in prefix: READY
+            (sys32 / "d3dcompiler_47.dll").write_bytes(native_pe)
+            res_native = mgr.run(ids=["d3dcompiler_47"], ctx=ctx_rdna3)["d3dcompiler_47"]
+            self.assertEqual(res_native.status, CheckStatus.READY)

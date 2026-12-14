@@ -77,3 +77,22 @@ class LabsTest(unittest.TestCase):
                 joined = zf.read("play.log").decode("utf-8")
                 self.assertNotIn("user@example.com", joined)
                 self.assertNotIn("192.168.1.10", joined)
+
+    def test_build_bench_portwatch_rt_clears_upscaler_scale(self) -> None:
+        from tests.unit.e_support import fake_services, make_tree
+
+        with temp_home() as home:
+            tree = make_tree(home)
+            (tree.engine_root / "scripts" / "auto-bench.py").write_text("print('ok')\n", encoding="utf-8")
+            tree.paths.linux_env.parent.mkdir(parents=True, exist_ok=True)
+            tree.paths.linux_env.write_text(
+                "# >>> radeonvi-launcher managed >>>\n"
+                "export LARP_UPSCALER_SCALE=0.5\n"
+                "# <<< radeonvi-launcher managed <<<\n",
+                encoding="utf-8",
+            )
+            svc = fake_services(tree)
+            svc.labs = labs.LabsService(svc)
+            spec = svc.labs.build_bench("portwatch-rt", base_env={"PATH": "/usr/bin", "RADEONVI_UPSCALER_SCALE": "0.5"})
+            self.assertNotIn("RADEONVI_UPSCALER_SCALE", spec.env)
+            self.assertNotIn("RADEONVI_UPSCALER_SCALE", spec.env_overlay)

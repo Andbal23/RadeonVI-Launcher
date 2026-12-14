@@ -278,6 +278,13 @@ class LabsPage(QWidget):
             self._toast(msg, "err")
             return
 
+        if pid == "portwatch-rt":
+            env = dict(spec.env)
+            env.pop("RADEONVI_UPSCALER_SCALE", None)
+            ov = dict(spec.env_overlay)
+            ov.pop("RADEONVI_UPSCALER_SCALE", None)
+            spec = replace(spec, env=env, env_overlay=ov)
+
         cancel = CancelToken()
         self._bench_cancel = cancel
         self._set_bench_busy(True)
@@ -325,8 +332,22 @@ class LabsPage(QWidget):
         env_off["LARP_FSR4"] = "off"
         env_on = dict(spec_on.env)
         env_on["LARP_FSR4"] = "auto"
-        spec_off = replace(spec_off, env=env_off)
-        spec_on = replace(spec_on, env=env_on)
+        ov_off = dict(spec_off.env_overlay)
+        ov_on = dict(spec_on.env_overlay)
+        if pid == "portwatch-rt":
+            env_off.pop("RADEONVI_UPSCALER_SCALE", None)
+            env_on.pop("RADEONVI_UPSCALER_SCALE", None)
+            ov_off.pop("RADEONVI_UPSCALER_SCALE", None)
+            ov_on.pop("RADEONVI_UPSCALER_SCALE", None)
+        spec_off = replace(spec_off, env=env_off, env_overlay=ov_off)
+        spec_on = replace(spec_on, env=env_on, env_overlay=ov_on)
+
+        if pid == "portwatch-rt":
+            env = dict(spec.env)
+            env.pop("RADEONVI_UPSCALER_SCALE", None)
+            ov = dict(spec.env_overlay)
+            ov.pop("RADEONVI_UPSCALER_SCALE", None)
+            spec = replace(spec, env=env, env_overlay=ov)
 
         cancel = CancelToken()
         self._bench_cancel = cancel

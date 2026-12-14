@@ -530,8 +530,8 @@ class SettingsPage(QWidget):
         if rec_svc is None:
             return
         recs = rec_svc.recommend(
-            settings={k: str(v) for k, v in self.draft._ini_values.items()},  # noqa: SLF001
-            env=self.draft.effective_env(),
+            settings=self.draft.effective_ini(),
+            env=self.draft.effective_env(include_pending=True),
             include_declined=True,
         )
         if not recs:
