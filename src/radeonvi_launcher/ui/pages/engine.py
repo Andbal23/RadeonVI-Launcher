@@ -193,8 +193,19 @@ class EnginePage(QWidget):
             self.status_pill.set(tr("engine.mode.none"), "warn")
 
         # Releases dropdown + notes
-        items = [(r.tag, r.tag) for r in self._releases if not r.draft]
+        # Stable and experimental (GitHub pre-release) builds are told apart in
+        # the list; the newest stable one is the default choice.
+        listed = [r for r in self._releases if not r.draft]
+        stable_tag = next((r.tag for r in listed if not r.prerelease), None)
+        items = [
+            (r.tag, f"{r.tag} · {tr('engine.channel.experimental') if r.prerelease else tr('engine.channel.stable')}",
+             tr("engine.channel.experimental.tip") if r.prerelease else tr("engine.channel.stable.tip"))
+            for r in listed
+        ]
+        had_choice = self.rel_combo.value() is not None
         self.rel_combo.set_items(items)
+        if not had_choice and stable_tag is not None:
+            self.rel_combo.set_value(stable_tag)
         self.btn_install.setEnabled(bool(items))
         clear_layout(self._notes_box)
         if not self._releases:
@@ -204,6 +215,8 @@ class EnginePage(QWidget):
                 badges: list[tuple[str, str]] = []
                 if idx == 0:
                     badges.append((tr("engine.badge.latest"), "info"))
+                if rel.tag == stable_tag:
+                    badges.append((tr("engine.badge.stable"), "ok"))
                 if info.tag and rel.tag == info.tag:
                     badges.append((tr("engine.badge.installed"), "ok"))
                 if rel.prerelease:

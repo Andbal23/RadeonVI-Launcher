@@ -58,6 +58,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.7" date="2026-12-14">
+      <description>
+        <p>Mark engine builds as Stable or Experimental in the Engine page and choose the newest stable build by default.</p>
+      </description>
+    </release>
     <release version="0.1.6" date="2026-12-13">
       <description>
         <p>Restore saved custom graphics, show the active quality preset on Play and support F10 upscaler changes with RadeonVI 0.7.4.</p>
